@@ -1,0 +1,98 @@
+# AI Token Usage Analysis Report
+
+This report breaks down the exact AI token consumption for the Social Media Calendar Generation feature. You can share this detailed analysis with your senior management to understand API costs, limits, and potential scaling requirements.
+
+## 1. What is a "Token"?
+In AI terms, a "token" is roughly equivalent to a piece of a word. A helpful rule of thumb is:
+- **1 Token** ≈ 4 English characters
+- **100 Tokens** ≈ 75 English words
+- Code and JSON structure (like brackets and quotes) consume slightly more tokens than raw text.
+
+## 2. The Calendar Generation Workflow
+
+Generating a full month's calendar is actually a **two-step AI process** in our backend:
+1. **Festival & Occasion Analysis**: Generating custom campaign angles for relevant festivals.
+2. **Monthly Calendar Generation**: Generating the actual JSON payload of all scheduled posts.
+
+---
+
+### Step 1: Festival & Occasion Analysis
+For every active festival that is relevant to the brand's industry and location, the system asks the AI to analyze how the brand should leverage it. 
+
+**Per-Festival Request Token Estimate:**
+- **Input (Prompt)**: Brand summary + Festival details (~700 tokens)
+- **Output (JSON)**: Content ideas, hooks, and campaign angle (~200 tokens)
+- **Total per festival**: ~900 tokens
+
+*Scenario*: If June has 8 relevant festivals (as seen in the recent logs), Step 1 consumes roughly **7,200 tokens**.
+
+---
+
+### Step 2: The Main Calendar Generation Prompt
+The main prompt (found in `backend/prompts/calendar_prompts.py`) feeds the AI the complete brand context and ruleset.
+
+**Input Token Breakdown (What we send to the AI):**
+- **System Persona**: ~200 tokens
+- **Brand Summary & Details**: ~500 tokens
+- **Platform Targets & Ratios**: ~100 tokens
+- **Analyzed Festivals (from Step 1)**: ~400 tokens
+- **Company Milestones / Context**: ~200 tokens
+- **Strict JSON Schema & Rules**: ~250 tokens
+- **Total Input Tokens**: **~1,650 tokens**
+
+**Output Token Breakdown (What the AI generates):**
+The AI returns a raw JSON array of posts. Each individual post contains:
+- Metadata (`date`, `platform`, `post_type`, `priority`)
+- Content (`content_idea` - 3 sentences, `hook_suggestion`, `visual_direction`)
+- JSON formatting characters (`{`, `"`, `:`)
+
+- **Output per post**: ~180 tokens
+- *Scenario (15 Posts)*: 15 posts × 180 tokens = **~2,700 Output Tokens**
+
+**Total for Step 2**: ~1,650 Input + 2,700 Output = **4,350 tokens**
+
+---
+
+## 3. Total Consumption Summary
+
+To generate **one** full monthly calendar (assuming 8 festivals and 15 posts), the total consumption is:
+- **Festival Analysis**: ~7,200 tokens
+- **Calendar Generation**: ~4,350 tokens
+- **Total Estimated Cost**: **~11,550 tokens per calendar**
+
+### Why you hit the Free Tier Limit:
+Groq's "Free Tier" limits organizations to exactly **100,000 Tokens Per Day (TPD)**. 
+Because one calendar generation consumes roughly `11,500` tokens, your team can generate roughly **8 to 9 calendars per day** on the Free Tier before getting locked out (HTTP 429 Error).
+
+## 4. Recommendations for Management
+
+To scale this application for production use without hitting rate limits, you have three options:
+
+1. **Switch to Google Gemini 2.0 Flash (Recommended)**: 
+   - Google Gemini offers a significantly larger free tier context window and higher daily token limits compared to Groq. The system is already built to support this; you only need to change `AI_PROVIDER=gemini` in your `.env` file.
+2. **Upgrade to Groq Paid Tier (On-Demand)**:
+   - If the team prefers the Llama 3 70B model speed, entering payment details in the Groq console will lift the 100k daily token limit immediately.
+
+## 5. Proven Strategies to Reduce Token Usage
+
+If you want to optimize this project to be highly cost-effective (and prevent hitting API limits), we can implement the following architectural strategies:
+
+### Strategy 1: User Pre-Selection for Festivals (Highest Impact)
+* **The Problem:** The app currently burns ~7,200 tokens analyzing *every* matching festival for the month, even if the user only plans to post about 1 or 2 of them.
+* **The Fix:** Create an intermediate UI step that says "We found 8 festivals this month. Which ones do you want to create campaigns for?"
+* **The Savings:** If the user selects 2 festivals instead of 8, token usage for this step drops by **75%** (saving ~5,400 tokens instantly).
+
+### Strategy 2: Database Caching for Brand Angles
+* **The Problem:** If a user clicks "Regenerate" on the calendar, the backend queries the AI to generate campaign angles for the exact same festivals all over again.
+* **The Fix:** Save the generated festival angle into the database linked to that Brand. Before calling the AI, check: `SELECT angle FROM brand_festivals WHERE brand_id = X AND festival_id = Y`. 
+* **The Savings:** Drops "Regeneration" festival token costs to **zero**.
+
+### Strategy 3: "Prompt Dieting" (Minifying Output)
+* **The Problem:** The calendar prompt forces the AI to output very long JSON keys (e.g., `"estimated_engagement"`, `"suggested_posting_time"`, `"visual_direction"`). In AI pricing, even the JSON keys count as tokens. 
+* **The Fix:** Shrink the requested JSON keys to `"eng"`, `"time"`, `"vis"`, and map them back to the full words in the backend. 
+* **The Savings:** Saves ~40-50 tokens *per post* (about 10-15% reduction in total output tokens).
+
+### Strategy 4: "Week-by-Week" Generation
+* **The Problem:** Generating a full 30-day calendar at once requires a massive output response that eats up quota.
+* **The Fix:** Instead of generating 15-30 posts at once, the calendar could generate week-by-week. If the user only needs content for the next two weeks, they only generate half.
+* **The Savings:** Delays token expenditure and prevents wasting tokens on long-term posts that the user might end up deleting anyway.

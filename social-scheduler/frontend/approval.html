@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Scheduler - Approval Queue</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <style>
+    .approval-container {
+      display: grid;
+      grid-template-rows: 56px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Topbar */
+    .topbar {
+      grid-row: 1;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 var(--space-lg);
+      z-index: 100;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .topbar-left .back-btn {
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease;
+      font-size: 18px;
+      text-decoration: none;
+    }
+
+    .topbar-left .back-btn:hover {
+      color: var(--text);
+    }
+
+    .topbar-left h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .topbar-left .brand-meta {
+      font-size: 11px;
+      color: var(--text-faint);
+      margin-left: 8px;
+      border-left: 1px solid var(--border);
+      padding-left: 8px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Workspace */
+    .approval-workspace {
+      grid-row: 2;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Left Column (List) */
+    .list-column {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-lg);
+      border-right: 1px solid var(--border);
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-sm);
+    }
+
+    .list-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .list-pills {
+      display: flex;
+      gap: var(--space-xs);
+    }
+
+    /* List Cards */
+    .post-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .post-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .post-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(79, 142, 247, 0.1);
+    }
+
+    .post-card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .post-card-date {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .post-card-idea {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 2px 0;
+    }
+
+    .post-card-caption {
+      font-size: 12px;
+      color: var(--text-faint);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      max-height: 34px;
+    }
+
+    .post-card-actions {
+      display: flex;
+      gap: var(--space-sm);
+      margin-top: 6px;
+    }
+
+    .post-card-actions button {
+      flex: 1;
+    }
+
+    /* Reject Inline Area */
+    .reject-inline-container {
+      display: none;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 1px dashed var(--border);
+      margin-top: 4px;
+      animation: slide-down 0.2s ease-out;
+    }
+
+    @keyframes slide-down {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Post Removal Animation (slide-out left with fade, 200ms) */
+    @keyframes slide-out-left {
+      0% {
+        opacity: 1;
+        transform: translateX(0);
+        max-height: 200px;
+        margin-bottom: var(--space-md);
+        padding: var(--space-md);
+      }
+      100% {
+        opacity: 0;
+        transform: translateX(-100%);
+        max-height: 0;
+        margin-bottom: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        border-color: transparent;
+      }
+    }
+    .slide-out-left {
+      animation: slide-out-left 200ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+      pointer-events: none;
+    }
+
+    /* Right Column (Detail Drawer) */
+    .detail-column {
+      width: 420px;
+      background-color: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .detail-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .detail-empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-faint);
+      text-align: center;
+      padding: var(--space-xl);
+    }
+
+    .detail-empty-state svg {
+      color: var(--text-faint);
+      margin-bottom: var(--space-md);
+    }
+
+    /* Sections inside detail */
+    .detail-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .detail-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .idea-body {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .visual-italic {
+      font-size: 12px;
+      font-style: italic;
+      color: var(--text-muted);
+      border-left: 2px solid var(--surface3);
+      padding-left: var(--space-sm);
+      margin: 4px 0;
+    }
+
+    .bilingual-tabs {
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    .bilingual-tab {
+      padding: 6px var(--space-sm);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .bilingual-tab:hover {
+      color: var(--text);
+    }
+
+    .bilingual-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .caption-box {
+      width: 100%;
+      min-height: 110px;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-y: auto;
+    }
+
+    .caption-textarea {
+      width: 100%;
+      min-height: 120px;
+      background-color: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      resize: vertical;
+    }
+
+    .platform-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    /* Score Bar styling */
+    .score-row {
+      margin-bottom: 8px;
+    }
+
+    .score-row-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 2px;
+      color: var(--text-muted);
+    }
+
+    .score-fill {
+      height: 100%;
+      border-radius: 3px;
+    }
+
+    .score-fill.red { background-color: var(--red); }
+    .score-fill.yellow { background-color: var(--yellow); }
+    .score-fill.green { background-color: var(--green); }
+
+    /* Timeline style */
+    .history-timeline {
+      position: relative;
+      padding-left: 20px;
+      margin-top: 10px;
+    }
+
+    .history-timeline::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 6px;
+      width: 1px;
+      background-color: var(--border);
+    }
+
+    .timeline-node {
+      position: relative;
+      padding-bottom: 16px;
+      font-size: 12px;
+    }
+
+    .timeline-node:last-child {
+      padding-bottom: 0;
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: -20px;
+      top: 4px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background-color: var(--surface2);
+      border: 2px solid var(--text-muted);
+      z-index: 10;
+      box-sizing: border-box;
+    }
+
+    .timeline-dot.approved {
+      border-color: var(--green);
+      background-color: var(--green-dim);
+    }
+
+    .timeline-dot.rejected {
+      border-color: var(--red);
+      background-color: var(--red-dim);
+    }
+
+    .timeline-dot.edited, .timeline-dot.reverted_to_draft {
+      border-color: var(--accent);
+      background-color: var(--accent-dim);
+    }
+
+    .timeline-dot.changes_requested {
+      border-color: var(--yellow);
+      background-color: var(--yellow-dim);
+    }
+
+    .timeline-header {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text);
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
+    .timeline-time {
+      font-size: 10.5px;
+      color: var(--text-faint);
+    }
+
+    .timeline-notes {
+      color: var(--text-muted);
+      font-size: 11px;
+      margin-top: 2px;
+      font-style: italic;
+    }
+
+    /* Footer buttons */
+    .detail-footer {
+      padding: var(--space-md) var(--space-lg);
+      border-top: 1px solid var(--border);
+      background-color: var(--surface2);
+    }
+
+    /* Bulk Dialog List layout */
+    .bulk-modal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background-color: var(--surface2);
+      border-radius: var(--radius);
+      padding: var(--space-md);
+      margin: var(--space-md) 0;
+    }
+
+    .bulk-modal-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="approval-container">
+
+    <!-- Topbar Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="#" id="back-to-calendar-btn" class="back-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </a>
+        <h3>Approval Queue</h3>
+        <span class="brand-meta" id="brand-info-display">Loading Brand...</span>
+      </div>
+
+      <div class="topbar-right">
+        <button class="btn btn-primary btn-sm" id="bulk-approve-all-btn" style="display: none;">
+          Bulk approve all &rarr;
+        </button>
+      </div>
+    </header>
+
+    <!-- Workspace Columns -->
+    <div class="approval-workspace">
+      
+      <!-- Left Column: Pending List -->
+      <section class="list-column">
+        <div class="list-header">
+          <h2 id="list-pending-header">Pending approval (0)</h2>
+          <div class="list-pills" id="platform-pills-filter">
+            <button class="pill active" data-platform="all">All</button>
+            <button class="pill" data-platform="Instagram">Instagram</button>
+            <button class="pill" data-platform="LinkedIn">LinkedIn</button>
+            <button class="pill" data-platform="Facebook">Facebook</button>
+          </div>
+        </div>
+
+        <!-- Cards container -->
+        <div id="posts-list-container" style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <!-- Skeleton Loading list -->
+          <div class="skeleton" style="height: 140px; border-radius: var(--radius-lg);"></div>
+          <div class="skeleton" style="height: 140px; border-radius: var(--radius-lg);"></div>
+          <div class="skeleton" style="height: 140px; border-radius: var(--radius-lg);"></div>
+        </div>
+      </section>
+
+      <!-- Right Column: Detail Sticky Panel -->
+      <aside class="detail-column">
+        <!-- Default Empty State -->
+        <div class="detail-empty-state" id="detail-empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 10 4 15 9 20"></polyline>
+            <path d="M20 4v7a4 4 0 0 1-4 4H4"></path>
+          </svg>
+          <h3>Select a post to review</h3>
+          <p style="font-size:12px; margin: 4px 0 0 0; color:var(--text-faint);">Click any pending draft in the list to review details and approve schedules.</p>
+        </div>
+
+        <!-- Render Content dynamically -->
+        <div class="detail-content" id="detail-active-content" style="display: none;"></div>
+
+        <!-- Action Footer -->
+        <div class="detail-footer" id="detail-active-footer" style="display: none;"></div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- MODAL: Bulk Approve Dialog -->
+  <div class="modal-overlay" id="bulk-approve-modal" style="display: none;">
+    <div class="modal" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3>Bulk Approve Pending Posts</h3>
+        <button class="btn btn-ghost btn-icon" id="close-bulk-modal" style="border-radius:50%; width:28px; height:28px;">&times;</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-muted);">
+        Are you sure you want to approve all <strong id="bulk-pending-total">0</strong> pending posts? Approved posts will be set in scheduled status. This cannot be undone.
+      </p>
+
+      <div class="bulk-modal-list" id="bulk-modal-breakdown">
+        <!-- populated dynamically -->
+      </div>
+
+      <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-lg);">
+        <button class="btn" style="flex: 1;" id="cancel-bulk-btn">Cancel</button>
+        <button class="btn btn-primary" style="flex: 1;" id="confirm-bulk-btn">Approve All</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/state.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      // 1. Read brand_id from URL query param
+      const urlParams = new URLSearchParams(window.location.search);
+      const brandId = urlParams.get('brand') || localStorage.getItem('selected_brand_id');
+
+      if (!brandId) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      // Sync state selected brand
+      localStorage.setItem('selected_brand_id', brandId);
+
+      // DOM elements
+      const brandInfoDisplay = document.getElementById('brand-info-display');
+      const backToCalendarBtn = document.getElementById('back-to-calendar-btn');
+      const listContainer = document.getElementById('posts-list-container');
+      const listPendingHeader = document.getElementById('list-pending-header');
+      const platformPills = document.getElementById('platform-pills-filter');
+      const bulkApproveAllBtn = document.getElementById('bulk-approve-all-btn');
+
+      const detailEmptyState = document.getElementById('detail-empty-state');
+      const detailActiveContent = document.getElementById('detail-active-content');
+      const detailActiveFooter = document.getElementById('detail-active-footer');
+
+      // Modals
+      const bulkModal = document.getElementById('bulk-approve-modal');
+      const closeBulkModal = document.getElementById('close-bulk-modal');
+      const cancelBulkBtn = document.getElementById('cancel-bulk-btn');
+      const confirmBulkBtn = document.getElementById('confirm-bulk-btn');
+      const bulkPendingTotal = document.getElementById('bulk-pending-total');
+      const bulkModalBreakdown = document.getElementById('bulk-modal-breakdown');
+
+      backToCalendarBtn.href = `calendar.html`;
+
+      // Memory States
+      let brandDetails = null;
+      let pendingPosts = [];
+      let activeFilter = 'all';
+      let selectedPostId = null;
+      let hasUnsavedEdits = false;
+
+      // Unsaved edits navigation block
+      window.onbeforeunload = (e) => {
+        if (hasUnsavedEdits) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      };
+
+      function checkUnsavedEdits() {
+        if (hasUnsavedEdits) {
+          return confirm("You have unsaved changes. Discard edits?");
+        }
+        return true;
+      }
+
+      // Load initial sequences
+      try {
+        // Fetch brand details
+        brandDetails = await API.brands.get(brandId);
+        brandInfoDisplay.innerHTML = `<strong>${escapeHtml(brandDetails.name)}</strong> <span class="brand-meta">${escapeHtml(brandDetails.industry)} &bull; ${escapeHtml(brandDetails.city)}</span>`;
+
+        // Load queue list
+        await loadApprovalQueue();
+
+      } catch (err) {
+        console.error(err);
+        AppStore.showToast("Failed to load queue. Check connection to backend.", "error");
+      }
+
+      // --- RETRIEVAL AND RENDER ---
+      async function loadApprovalQueue() {
+        listContainer.innerHTML = `
+          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 40px; gap: 8px;">
+            <span class="spinner"></span>
+            <span style="font-size:12px; color:var(--text-faint);">Loading queue data...</span>
+          </div>
+        `;
+        
+        try {
+          const queue = await API.posts.getApprovalQueue(brandId);
+          pendingPosts = queue.posts || [];
+          
+          renderPostList();
+          
+          // If posts exist: auto-select the first post
+          if (pendingPosts.length > 0) {
+            const firstFiltered = getFilteredPosts();
+            if (firstFiltered.length > 0) {
+              selectPost(firstFiltered[0].id);
+            } else {
+              deselectPost();
+            }
+          } else {
+            deselectPost();
+          }
+
+        } catch (e) {
+          AppStore.showToast("Failed to fetch pending approval list.", "error");
+        }
+      }
+
+      function getFilteredPosts() {
+        if (activeFilter === 'all') return pendingPosts;
+        return pendingPosts.filter(p => p.platform.toLowerCase() === activeFilter.toLowerCase());
+      }
+
+      function renderPostList() {
+        const filtered = getFilteredPosts();
+        
+        // Update headers count
+        listPendingHeader.textContent = `Pending approval (${filtered.length})`;
+
+        // Show/hide Bulk button
+        if (filtered.length > 1) {
+          bulkApproveAllBtn.style.display = 'inline-flex';
+        } else {
+          bulkApproveAllBtn.style.display = 'none';
+        }
+
+        if (filtered.length === 0) {
+          listContainer.innerHTML = `
+            <div style="text-align:center; padding: 40px var(--space-md); color:var(--text-muted);">
+              <span style="font-size: 28px; display:block; margin-bottom:8px;">🥳</span>
+              <strong>All caught up!</strong>
+              <p style="font-size:12px; margin: 4px 0 0 0; color:var(--text-faint);">No posts in this filter category require approval.</p>
+            </div>
+          `;
+          
+          // Check if overall queue is empty
+          if (pendingPosts.length === 0) {
+            renderFullEmptyState();
+          }
+          return;
+        }
+
+        listContainer.innerHTML = filtered.map(post => {
+          let platBadge = 'badge-ig';
+          if (post.platform.toLowerCase() === 'linkedin') platBadge = 'badge-li';
+          if (post.platform.toLowerCase() === 'facebook') platBadge = 'badge-fb';
+
+          const firstLineCaption = post.caption_primary ? escapeHtml(post.caption_primary.slice(0, 80)) + (post.caption_primary.length > 80 ? '...' : '') : 'No caption suggestion generated yet.';
+
+          // Scheduled Date Formatting
+          const cleanDate = post.scheduled_date; // YYYY-MM-DD
+          const timeStr = post.scheduled_time ? ` &bull; ${post.scheduled_time.slice(0, 5)}` : '';
+
+          return `
+            <div class="card post-card ${post.id === selectedPostId ? 'active' : ''}" data-id="${post.id}" id="post-card-${post.id}">
+              <div class="post-card-meta">
+                <div style="display:flex; align-items:center; gap: 6px;">
+                  <span class="platform-badge ${platBadge}">${post.platform}</span>
+                  <span style="color:var(--text-faint); text-transform:uppercase; font-size:10px; font-weight:700;">${post.post_type}</span>
+                </div>
+                <span class="badge badge-${post.priority.toLowerCase()}">${post.priority.toUpperCase()}</span>
+              </div>
+              
+              <div class="post-card-date">${cleanDate}${timeStr}</div>
+              <div class="post-card-idea">${escapeHtml(post.content_idea || 'No title')}</div>
+              <div class="post-card-caption">${firstLineCaption}</div>
+
+              <div class="post-card-actions">
+                <button class="btn btn-sm btn-primary approve-card-btn" data-id="${post.id}">Approve</button>
+                <button class="btn btn-sm reject-card-btn" data-id="${post.id}">Reject</button>
+                <button class="btn btn-sm edit-card-btn" data-id="${post.id}">Edit</button>
+              </div>
+
+              <!-- Inline rejection form -->
+              <div class="reject-inline-container" id="reject-inline-${post.id}">
+                <input type="text" class="input" placeholder="Type rejection reason notes..." id="reject-input-${post.id}">
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-sm btn-danger confirm-reject-btn" data-id="${post.id}" style="flex:1;">Reject with note</button>
+                  <button class="btn btn-sm cancel-reject-btn" data-id="${post.id}" style="flex:1;">Cancel</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Bind Card click listeners
+        listContainer.querySelectorAll('.post-card').forEach(card => {
+          card.addEventListener('click', (e) => {
+            // Prevent trigger if clicking buttons
+            if (e.target.closest('button') || e.target.closest('input')) {
+              return;
+            }
+            const id = card.getAttribute('data-id');
+            if (checkUnsavedEdits()) {
+              selectPost(id);
+            }
+          });
+        });
+
+        // Inline Card buttons listeners
+        listContainer.querySelectorAll('.approve-card-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-id');
+            await inlineApprovePost(id, btn);
+          });
+        });
+
+        listContainer.querySelectorAll('.reject-card-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const inlineForm = document.getElementById(`reject-inline-${id}`);
+            inlineForm.style.display = inlineForm.style.display === 'flex' ? 'none' : 'flex';
+          });
+        });
+
+        listContainer.querySelectorAll('.cancel-reject-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            document.getElementById(`reject-inline-${id}`).style.display = 'none';
+          });
+        });
+
+        listContainer.querySelectorAll('.confirm-reject-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-id');
+            const noteInput = document.getElementById(`reject-input-${id}`);
+            await inlineRejectPost(id, noteInput.value.trim(), btn);
+          });
+        });
+
+        listContainer.querySelectorAll('.edit-card-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            if (checkUnsavedEdits()) {
+              selectPost(id);
+              // Focus on Edit toggle in right panel
+              setTimeout(() => {
+                const editToggle = document.getElementById('edit-caption-toggle-btn');
+                if (editToggle) editToggle.click();
+              }, 100);
+            }
+          });
+        });
+      }
+
+      function renderFullEmptyState() {
+        deselectPost();
+        listContainer.innerHTML = '';
+        document.querySelector('.approval-workspace').innerHTML = `
+          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; height:80vh; text-align:center; padding: var(--space-xl); background-color: var(--bg);">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:var(--space-lg); background-color:var(--green-dim); padding:12px; border-radius:50%;">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <h2>All caught up!</h2>
+            <p style="max-width:340px; margin-bottom:var(--space-lg); color:var(--text-muted);">No posts are pending approval. You've completed reviewing all scheduled drafts for this brand profile.</p>
+            <a href="calendar.html" class="btn btn-primary">
+              Back to calendar &rarr;
+            </a>
+          </div>
+        `;
+      }
+
+      // --- DETAIL DRAWER PANEL LOGIC ---
+
+      async function selectPost(id) {
+        selectedPostId = id;
+        hasUnsavedEdits = false;
+
+        // Highlight card active state
+        document.querySelectorAll('.post-card').forEach(c => {
+          if (c.getAttribute('data-id') === id) {
+            c.classList.add('active');
+          } else {
+            c.classList.remove('active');
+          }
+        });
+
+        detailEmptyState.style.display = 'none';
+        detailActiveContent.style.display = 'block';
+        detailActiveFooter.style.display = 'block';
+
+        const post = pendingPosts.find(p => p.id === id);
+        
+        // Fetch detailed post history and caption response (using api.js helper wrapper)
+        let caption = null;
+        let history = [];
+
+        detailActiveContent.innerHTML = `
+          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:10px;">
+            <span class="spinner"></span>
+            <span style="font-size:12px; color:var(--text-faint);">Fetching details...</span>
+          </div>
+        `;
+        detailActiveFooter.innerHTML = '';
+
+        try {
+          caption = await API.captions.getForPost(id);
+        } catch (e) {
+          console.warn("No caption generated yet for detail views:", e);
+        }
+
+        try {
+          const histResp = await API.posts.getHistory(id);
+          history = histResp.approval_actions.concat(histResp.caption_edits);
+          // Sort chronologically newest first
+          history.sort((a,b) => {
+            const timeA = a.actioned_at || a.edit_timestamp;
+            const timeB = b.actioned_at || b.edit_timestamp;
+            return new Date(timeB) - new Date(timeA);
+          });
+        } catch (e) {
+          console.warn("Failed to retrieve post history:", e);
+        }
+
+        renderPostDetails(post, caption, history);
+      }
+
+      function deselectPost() {
+        selectedPostId = null;
+        hasUnsavedEdits = false;
+        detailEmptyState.style.display = 'flex';
+        detailActiveContent.style.display = 'none';
+        detailActiveFooter.style.display = 'none';
+      }
+
+      function renderPostDetails(post, caption, history) {
+        let platClass = 'badge-ig';
+        if (post.platform.toLowerCase() === 'linkedin') platClass = 'badge-li';
+        if (post.platform.toLowerCase() === 'facebook') platClass = 'badge-fb';
+
+        let statusClass = 'badge-draft';
+        if (post.status === 'approved') statusClass = 'badge-approved';
+
+        const scheduledTimeStr = post.scheduled_time ? ` @ ${post.scheduled_time.slice(0, 5)}` : '';
+
+        // Build HTML details layout
+        detailActiveContent.innerHTML = `
+          <!-- Section 1: Meta header -->
+          <div class="detail-section" style="border-bottom:1px solid var(--border); padding-bottom:var(--space-md);">
+            <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px;">
+              <span class="platform-badge ${platClass}">${post.platform}</span>
+              <span class="badge ${statusClass}" id="detail-status-badge">${post.status.toUpperCase()}</span>
+              <span class="badge badge-${post.priority.toLowerCase()}">${post.priority.toUpperCase()} PRIORITY</span>
+            </div>
+            <h3 style="margin:2px 0 0 0; font-size:15px; font-weight:600;">Scheduled: ${post.scheduled_date}${scheduledTimeStr}</h3>
+            <span style="font-size:11px; color:var(--text-faint); font-weight:500;">Content Pillar: ${post.content_pillar || 'Unassigned'}</span>
+          </div>
+
+          <!-- Section 2: Post Idea content -->
+          <div class="detail-section">
+            <span class="detail-section-title">POST IDEA</span>
+            <div class="idea-body">${escapeHtml(post.content_idea || 'No title idea')}</div>
+            <div class="visual-italic">${escapeHtml(post.visual_direction || 'No creative direction details.')}</div>
+          </div>
+
+          <!-- Section 3: Caption Review -->
+          <div class="detail-section">
+            <div style="display:flex; justify-content:between; align-items:center;">
+              <span class="detail-section-title">AI Copywriting Preview</span>
+              ${caption ? `<button class="btn btn-ghost btn-sm" id="edit-caption-toggle-btn" style="height:22px; font-size:10.5px; padding:0 6px;">Edit Caption</button>` : ''}
+            </div>
+
+            <div id="detail-caption-panel-wrapper">
+              ${caption ? renderCaptionSection(post, caption) : `
+                <div class="amber-box">
+                  No copywriting caption has been generated for this post yet. Let Gemini draft one.
+                </div>
+                <button class="btn btn-primary" id="detail-generate-caption-btn" style="width:100%;">
+                  Generate Caption via AI
+                </button>
+              `}
+            </div>
+          </div>
+
+          <!-- Section 4: Engagement Scores -->
+          ${caption ? `
+            <div class="detail-section" style="border-top:1px dashed var(--border); padding-top:var(--space-md);">
+              <span class="detail-section-title">Engagement Scoring evaluation</span>
+              <div class="overall-score-container" style="padding:6px 12px; margin-bottom:var(--space-sm);">
+                <span style="font-size:12px; font-weight:500;">Overall Voice Match</span>
+                <strong class="overall-score-badge ${getScoreColor(caption.engagement_score.overall)}">${caption.engagement_score.overall}/10</strong>
+              </div>
+              
+              ${renderScoreRow('Hook Strength', caption.engagement_score.hook_strength)}
+              ${renderScoreRow('Readability', caption.engagement_score.readability)}
+              ${renderScoreRow('Local Relevance', caption.engagement_score.local_relevance)}
+              ${renderScoreRow('CTA Clarity', caption.engagement_score.cta_clarity)}
+              ${renderScoreRow('Brand Voice Match', caption.engagement_score.brand_voice_match)}
+
+              <div class="amber-box" style="margin-top:4px;">
+                <strong>Optimization Tip:</strong> ${escapeHtml(caption.improvement_tip || 'No feedback.')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Section 6: Timeline Revision History -->
+          <div class="detail-section" style="border-top:1px dashed var(--border); padding-top:var(--space-md); margin-bottom: var(--space-md);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="detail-section-title">Revision timeline history</span>
+              <button class="btn btn-ghost btn-sm" id="toggle-history-btn" style="height:22px; font-size:10.5px; padding:0 6px;">View History</button>
+            </div>
+            
+            <div id="history-timeline-container" class="history-timeline" style="display:none;">
+              ${history.length > 0 ? history.map(item => {
+                const isAction = 'action' in item;
+                const type = isAction ? item.action : 'edit';
+                const timeStr = formatRelativeTime(item.actioned_at || item.edit_timestamp);
+                const titleText = isAction ? `Post ${item.action.replace(/_/g, ' ')}` : 'Caption manual edit';
+                const note = isAction ? item.notes : item.edit_instruction;
+
+                return `
+                  <div class="timeline-node">
+                    <span class="timeline-dot ${type.toLowerCase()}"></span>
+                    <div class="timeline-header">
+                      <strong>${escapeHtml(titleText)}</strong>
+                      <span class="timeline-time">${timeStr}</span>
+                    </div>
+                    ${note ? `<div class="timeline-notes">"${escapeHtml(note)}"</div>` : ''}
+                  </div>
+                `;
+              }).join('') : `<p style="font-size:11px; color:var(--text-faint); margin:4px 0 0 0;">No edits or approval actions logged yet.</p>`}
+            </div>
+          </div>
+        `;
+
+        // Render footer actions
+        renderFooterButtons(post, caption);
+
+        // Bind interactive events within Right Panel
+        bindDetailPanelEvents(post, caption, history);
+      }
+
+      function renderCaptionSection(post, caption) {
+        const primaryCaption = caption.caption_primary || '';
+        const limit = getPlatformLimit(post.platform);
+        
+        return `
+          <!-- Primary read only text -->
+          <div id="caption-preview-box" class="caption-box" style="margin-top:4px;">${escapeHtml(primaryCaption)}</div>
+          <div class="char-limit-indicator" id="detail-char-count-info" style="font-size:11px; text-align:right; margin-top:2px; color:var(--text-faint);">
+            ${primaryCaption.length} / ${limit} characters
+          </div>
+
+          <!-- Hashtags group -->
+          <div style="margin-top:12px;" id="detail-hashtags-subpanel">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-size:10.5px; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Hashtag clusters</span>
+              <button class="btn btn-ghost btn-sm" id="copy-hashtags-btn" style="height:18px; font-size:9.5px; padding:0 4px;">Copy hashtags</button>
+            </div>
+            <div class="pills-list" style="gap:2px;">
+              ${caption.hashtags_tier1.map(h => `<span class="hashtag-pill tier-1" style="font-size:10px; padding:1px 4px; margin-bottom:2px;">${escapeHtml(h)}</span>`).join('')}
+              ${caption.hashtags_tier2.map(h => `<span class="hashtag-pill tier-2" style="font-size:10px; padding:1px 4px; margin-bottom:2px;">${escapeHtml(h)}</span>`).join('')}
+              ${caption.hashtags_tier3.map(h => `<span class="hashtag-pill tier-3" style="font-size:10px; padding:1px 4px; margin-bottom:2px;">${escapeHtml(h)}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderFooterButtons(post, caption) {
+        if (post.status === 'approved') {
+          detailActiveFooter.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap: var(--space-sm);">
+              <div class="badge badge-approved" style="width:100%; height:36px; font-size:13px; font-weight:600; justify-content:center; gap:6px;">
+                ✓ Post Schedule Approved
+              </div>
+              <button class="btn btn-ghost btn-sm" id="revoke-approval-btn" style="width:100%;">
+                Revoke Approval
+              </button>
+            </div>
+          `;
+        } else {
+          detailActiveFooter.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap: var(--space-sm);">
+              <div style="display:flex; gap: var(--space-sm);">
+                <button class="btn btn-primary" id="detail-approve-btn" style="flex:2;">Approve ✓</button>
+                <button class="btn" id="detail-changes-btn" style="flex:1;">Changes</button>
+                <button class="btn btn-danger" id="detail-reject-btn" style="flex:1;">Reject</button>
+              </div>
+
+              <!-- Changes request textbox inline form -->
+              <div class="reject-inline-container" id="changes-input-panel">
+                <textarea class="textarea" id="changes-note-textarea" rows="2" placeholder="Describe what needs to change in AI captions..."></textarea>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-primary btn-sm" id="send-to-ai-changes-btn" style="flex:1;">Send to AI</button>
+                  <button class="btn btn-sm" id="note-only-changes-btn" style="flex:1;">Note only</button>
+                  <button class="btn btn-sm" id="cancel-changes-btn" style="flex:1;">Cancel</button>
+                </div>
+              </div>
+
+              <!-- Reject note textbox inline form -->
+              <div class="reject-inline-container" id="reject-input-panel">
+                <input type="text" class="input" id="reject-note-input" placeholder="Type rejection reason notes...">
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-danger btn-sm" id="detail-confirm-reject-btn" style="flex:1;">Confirm Reject</button>
+                  <button class="btn btn-sm" id="detail-cancel-reject-btn" style="flex:1;">Cancel</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      function bindDetailPanelEvents(post, caption, history) {
+        // Toggle History button
+        const toggleHistoryBtn = document.getElementById('toggle-history-btn');
+        const historyContainer = document.getElementById('history-timeline-container');
+        if (toggleHistoryBtn && historyContainer) {
+          toggleHistoryBtn.addEventListener('click', () => {
+            const isHidden = historyContainer.style.display === 'none';
+            historyContainer.style.display = isHidden ? 'block' : 'none';
+            toggleHistoryBtn.textContent = isHidden ? 'Hide History' : 'View History';
+          });
+        }
+
+        // Toggle Inline Edit Caption
+        const editToggle = document.getElementById('edit-caption-toggle-btn');
+        const captionWrapper = document.getElementById('detail-caption-panel-wrapper');
+        
+        if (editToggle && captionWrapper) {
+          editToggle.addEventListener('click', () => {
+            if (editToggle.textContent === 'Edit Caption') {
+              // Switch to editable state
+              const limit = getPlatformLimit(post.platform);
+              const originalText = caption.caption_primary || '';
+
+              captionWrapper.innerHTML = `
+                <div style="font-size:11px; color:var(--yellow); font-weight:500; margin-bottom:4px;">
+                  ⚠️ Save changes to revert post back to Draft status (requires re-approval).
+                </div>
+                <textarea class="caption-textarea" id="editable-caption-input">${originalText}</textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
+                  <span style="font-size:11px; color:var(--text-muted);" id="edit-live-word-count">${originalText.split(/\s+/).filter(Boolean).length} words</span>
+                  <span class="char-limit-indicator ${originalText.length > limit ? 'error' : ''}" id="edit-live-char-limit">
+                    ${originalText.length} / ${limit} characters
+                  </span>
+                </div>
+                <div style="display:flex; gap:6px; margin-top:8px;">
+                  <button class="btn btn-sm btn-primary" id="save-caption-edit-btn">Save changes</button>
+                  <button class="btn btn-sm" id="cancel-caption-edit-btn">Cancel</button>
+                </div>
+              `;
+
+              editToggle.style.display = 'none';
+              hasUnsavedEdits = true;
+
+              // Bind inner actions
+              const textInput = document.getElementById('editable-caption-input');
+              const wordCountInfo = document.getElementById('edit-live-word-count');
+              const charLimitInfo = document.getElementById('edit-live-char-limit');
+              const saveBtn = document.getElementById('save-caption-edit-btn');
+              const cancelBtn = document.getElementById('cancel-caption-edit-btn');
+
+              textInput.focus();
+
+              textInput.addEventListener('input', (e) => {
+                const count = e.target.value.length;
+                const wordCount = e.target.value.split(/\s+/).filter(Boolean).length;
+                wordCountInfo.textContent = `${wordCount} words`;
+                charLimitInfo.textContent = `${count} / ${limit} characters`;
+
+                if (count > limit) {
+                  charLimitInfo.classList.add('error');
+                } else {
+                  charLimitInfo.classList.remove('error');
+                }
+              });
+
+              saveBtn.addEventListener('click', async () => {
+                const newText = textInput.value.trim();
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Saving...';
+
+                try {
+                  const updated = await API.posts.edit(post.id, { caption_primary: newText });
+                  hasUnsavedEdits = false;
+                  AppStore.showToast("Manual caption edit saved successfully.", "success");
+                  
+                  // Reload list and details
+                  await reloadQueueAfterStateAction(post.id);
+                } catch (e) {
+                  saveBtn.disabled = false;
+                  saveBtn.textContent = 'Save changes';
+                  AppStore.showToast(`Failed to save edits: ${e.message}`, "error");
+                }
+              });
+
+              cancelBtn.addEventListener('click', () => {
+                hasUnsavedEdits = false;
+                editToggle.style.display = 'inline-flex';
+                captionWrapper.innerHTML = renderCaptionSection(post, caption);
+                bindDetailPanelEvents(post, caption, history);
+              });
+            }
+          });
+        }
+
+        // Copy Hashtags to clipboard
+        const copyHashtagsBtn = document.getElementById('copy-hashtags-btn');
+        if (copyHashtagsBtn && caption) {
+          copyHashtagsBtn.addEventListener('click', () => {
+            const allTags = caption.hashtags_tier1.concat(caption.hashtags_tier2, caption.hashtags_tier3);
+            if (allTags.length > 0) {
+              navigator.clipboard.writeText(allTags.join(' '));
+              AppStore.showToast("Copied hashtags cluster to clipboard!", "success");
+            } else {
+              AppStore.showToast("No hashtags found.", "warning");
+            }
+          });
+        }
+
+        // Generate Caption button (if empty)
+        const generateBtn = document.getElementById('detail-generate-caption-btn');
+        if (generateBtn) {
+          generateBtn.addEventListener('click', async () => {
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = 'Generating... <span class="spinner" style="width:12px; height:12px;"></span>';
+
+            try {
+              await API.captions.generate(post.id, true);
+              AppStore.showToast("Caption drafted successfully!", "success");
+              await reloadQueueAfterStateAction(post.id);
+            } catch (e) {
+              generateBtn.disabled = false;
+              generateBtn.textContent = 'Generate Caption via AI';
+              AppStore.showToast(`Generation failed: ${e.message}`, "error");
+            }
+          });
+        }
+
+        // Approve Post Detail button
+        const approveBtn = document.getElementById('detail-approve-btn');
+        if (approveBtn) {
+          approveBtn.addEventListener('click', async () => {
+            approveBtn.disabled = true;
+            try {
+              await API.posts.approve(post.id, { notes: 'Reviewed and approved' });
+              
+              // Visual remove effect in list
+              await executeCardRemovalAnimate(post.id);
+              AppStore.showToast("Post approved ✓", "success");
+            } catch (e) {
+              approveBtn.disabled = false;
+              AppStore.showToast(`Approval failed: ${e.message}`, "error");
+            }
+          });
+        }
+
+        // Reject / Revoke / Changes toggle buttons
+        const rejectBtn = document.getElementById('detail-reject-btn');
+        const rejectPanel = document.getElementById('reject-input-panel');
+        if (rejectBtn && rejectPanel) {
+          rejectBtn.addEventListener('click', () => {
+            rejectPanel.style.display = rejectPanel.style.display === 'flex' ? 'none' : 'flex';
+          });
+        }
+
+        const cancelRejectBtn = document.getElementById('detail-cancel-reject-btn');
+        if (cancelRejectBtn) {
+          cancelRejectBtn.addEventListener('click', () => {
+            rejectPanel.style.display = 'none';
+          });
+        }
+
+        const confirmRejectBtn = document.getElementById('detail-confirm-reject-btn');
+        if (confirmRejectBtn) {
+          confirmRejectBtn.addEventListener('click', async () => {
+            const notes = document.getElementById('reject-note-input').value.trim();
+            confirmRejectBtn.disabled = true;
+
+            try {
+              await API.posts.reject(post.id, { notes: notes || 'Rejected by user' });
+              await executeCardRemovalAnimate(post.id);
+              AppStore.showToast("Post rejected and sent to draft.", "info");
+            } catch (e) {
+              confirmRejectBtn.disabled = false;
+              AppStore.showToast(`Rejection failed: ${e.message}`, "error");
+            }
+          });
+        }
+
+        const changesBtn = document.getElementById('detail-changes-btn');
+        const changesPanel = document.getElementById('changes-input-panel');
+        if (changesBtn && changesPanel) {
+          changesBtn.addEventListener('click', () => {
+            changesPanel.style.display = changesPanel.style.display === 'flex' ? 'none' : 'flex';
+          });
+        }
+
+        const cancelChangesBtn = document.getElementById('cancel-changes-btn');
+        if (cancelChangesBtn) {
+          cancelChangesBtn.addEventListener('click', () => {
+            changesPanel.style.display = 'none';
+          });
+        }
+
+        // Changes flow buttons
+        const sendToAiChangesBtn = document.getElementById('send-to-ai-changes-btn');
+        const noteOnlyChangesBtn = document.getElementById('note-only-changes-btn');
+        const changesTextarea = document.getElementById('changes-note-textarea');
+
+        if (sendToAiChangesBtn && noteOnlyChangesBtn && changesTextarea) {
+          sendToAiChangesBtn.addEventListener('click', async () => {
+            const notes = changesTextarea.value.trim();
+            if (!notes) {
+              AppStore.showToast("Please describe what changes are requested.", "warning");
+              return;
+            }
+
+            sendToAiChangesBtn.disabled = true;
+            sendToAiChangesBtn.innerHTML = 'Sending to AI... <span class="spinner" style="width:10px; height:10px;"></span>';
+
+            try {
+              // 1. Refine caption via AI
+              await API.captions.refine(post.id, notes);
+              // 2. Log requested changes status record
+              await API.posts.requestChanges(post.id, { changes_requested: notes });
+
+              AppStore.showToast("AI refinement executed successfully!", "success");
+              await reloadQueueAfterStateAction(post.id);
+            } catch (e) {
+              sendToAiChangesBtn.disabled = false;
+              sendToAiChangesBtn.textContent = 'Send to AI';
+              AppStore.showToast(`Refinement failed: ${e.message}`, "error");
+            }
+          });
+
+          noteOnlyChangesBtn.addEventListener('click', async () => {
+            const notes = changesTextarea.value.trim();
+            if (!notes) {
+              AppStore.showToast("Please describe what changes are requested.", "warning");
+              return;
+            }
+
+            noteOnlyChangesBtn.disabled = true;
+            try {
+              await API.posts.requestChanges(post.id, { changes_requested: notes });
+              AppStore.showToast("Change request logged.", "info");
+              await reloadQueueAfterStateAction(post.id);
+            } catch (e) {
+              noteOnlyChangesBtn.disabled = false;
+              AppStore.showToast(`Operation failed: ${e.message}`, "error");
+            }
+          });
+        }
+
+        // Revoke Approval details action
+        const revokeBtn = document.getElementById('revoke-approval-btn');
+        if (revokeBtn) {
+          revokeBtn.addEventListener('click', async () => {
+            revokeBtn.disabled = true;
+            try {
+              await API.posts.reject(post.id, { notes: 'Approval revoked by user' });
+              AppStore.showToast("Revoked approval successfully. Reverted to draft.", "info");
+              await reloadQueueAfterStateAction(post.id);
+            } catch (e) {
+              revokeBtn.disabled = false;
+              AppStore.showToast(`Operation failed: ${e.message}`, "error");
+            }
+          });
+        }
+      }
+
+      // --- COMMON ACTIONS TIMELINE TRIGGERS ---
+
+      async function inlineApprovePost(postId, buttonEl) {
+        buttonEl.disabled = true;
+        buttonEl.innerHTML = 'Approving... <span class="spinner" style="width:10px; height:10px;"></span>';
+
+        try {
+          await API.posts.approve(postId, { notes: 'Inline quick approval' });
+          await executeCardRemovalAnimate(postId);
+          AppStore.showToast("Post approved ✓", "success");
+        } catch (e) {
+          buttonEl.disabled = false;
+          buttonEl.textContent = 'Approve';
+          AppStore.showToast(`Approval failed: ${e.message}`, "error");
+        }
+      }
+
+      async function inlineRejectPost(postId, note, buttonEl) {
+        buttonEl.disabled = true;
+        buttonEl.innerHTML = 'Rejecting...';
+
+        try {
+          await API.posts.reject(postId, { notes: note || 'Inline quick rejection' });
+          await executeCardRemovalAnimate(postId);
+          AppStore.showToast("Post rejected and sent to draft.", "info");
+        } catch (e) {
+          buttonEl.disabled = false;
+          buttonEl.textContent = 'Reject with note';
+          AppStore.showToast(`Rejection failed: ${e.message}`, "error");
+        }
+      }
+
+      async function executeCardRemovalAnimate(postId) {
+        const card = document.getElementById(`post-card-${postId}`);
+        if (card) {
+          card.classList.add('slide-out-left');
+          await new Promise(r => setTimeout(r, 200));
+        }
+
+        // Remove from pending list locally
+        pendingPosts = pendingPosts.filter(p => p.id !== postId);
+        renderPostList();
+
+        // Auto select next post if any filtered post is available
+        const filtered = getFilteredPosts();
+        if (filtered.length > 0) {
+          // Select closest post
+          selectPost(filtered[0].id);
+        } else {
+          deselectPost();
+        }
+      }
+
+      async function reloadQueueAfterStateAction(postId) {
+        // Fetch queue but keep active selection
+        const queue = await API.posts.getApprovalQueue(brandId);
+        pendingPosts = queue.posts || [];
+        renderPostList();
+        
+        // Reload details pane for post
+        if (pendingPosts.some(p => p.id === postId)) {
+          await selectPost(postId);
+        } else {
+          deselectPost();
+        }
+      }
+
+      // --- FILTERS TOGGLE HANDLERS ---
+      platformPills.addEventListener('click', (e) => {
+        const pill = e.target.closest('.pill');
+        if (pill) {
+          if (checkUnsavedEdits()) {
+            activeFilter = pill.getAttribute('data-platform');
+            platformPills.querySelectorAll('.pill').forEach(b => {
+              if (b === pill) b.classList.add('active');
+              else b.classList.remove('active');
+            });
+            renderPostList();
+
+            // Auto select first post in new filter view
+            const filtered = getFilteredPosts();
+            if (filtered.length > 0) {
+              selectPost(filtered[0].id);
+            } else {
+              deselectPost();
+            }
+          }
+        }
+      });
+
+      // --- BULK APPROVE DIALOG TRIGGERS ---
+      bulkApproveAllBtn.addEventListener('click', () => {
+        const filtered = getFilteredPosts();
+        if (filtered.length === 0) return;
+
+        bulkPendingTotal.textContent = filtered.length;
+
+        // Group platforms count in visible list
+        const counts = {};
+        filtered.forEach(p => {
+          counts[p.platform] = (counts[p.platform] || 0) + 1;
+        });
+
+        bulkModalBreakdown.innerHTML = Object.entries(counts).map(([plat, count]) => `
+          <div class="bulk-modal-item">
+            <span>${escapeHtml(plat)}</span>
+            <span>${count} post${count > 1 ? 's' : ''}</span>
+          </div>
+        `).join('');
+
+        bulkModal.style.display = 'flex';
+      });
+
+      function closeBulkModalOverlay() {
+        bulkModal.style.display = 'none';
+      }
+
+      closeBulkModal.addEventListener('click', closeBulkModalOverlay);
+      cancelBulkBtn.addEventListener('click', closeBulkModalOverlay);
+
+      confirmBulkBtn.addEventListener('click', async () => {
+        const filtered = getFilteredPosts();
+        const postIds = filtered.map(p => p.id);
+        confirmBulkBtn.disabled = true;
+        confirmBulkBtn.textContent = 'Approving All...';
+
+        try {
+          const result = await API.posts.bulkApprove(brandId, postIds);
+          closeBulkModalOverlay();
+          confirmBulkBtn.disabled = false;
+          confirmBulkBtn.textContent = 'Approve All';
+
+          AppStore.showToast(`Approved ${result.success_count} posts successfully ✓`, "success");
+
+          // Remove approved posts from local pending posts
+          pendingPosts = pendingPosts.filter(p => !postIds.includes(p.id));
+          
+          renderPostList();
+          deselectPost();
+
+        } catch (e) {
+          confirmBulkBtn.disabled = false;
+          confirmBulkBtn.textContent = 'Approve All';
+          AppStore.showToast(`Bulk approval failed: ${e.message}`, "error");
+        }
+      });
+
+      // --- AUXILIARY HELPERS ---
+      function getPlatformLimit(platform) {
+        switch (platform.toLowerCase()) {
+          case 'instagram': return 2200;
+          case 'linkedin': return 3000;
+          case 'facebook': return 5000;
+          default: return 2000;
+        }
+      }
+
+      function getScoreColor(score) {
+        if (score < 5) return 'red';
+        if (score < 8) return 'yellow';
+        return 'green';
+      }
+
+      function renderScoreRow(label, score) {
+        const percent = score * 10;
+        const color = getScoreColor(score);
+        return `
+          <div class="score-row">
+            <div class="score-row-info">
+              <span>${label}</span>
+              <span>${score}/10</span>
+            </div>
+            <div class="score-bar-track" style="height:4px;">
+              <div class="score-bar-fill score-fill ${color}" style="width:${percent}%;"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      function formatRelativeTime(timestampStr) {
+        if (!timestampStr) return '';
+        
+        // Remove Z and timezone modifiers for local parsing compat
+        const cleaned = timestampStr.replace('Z', '').replace(' ', 'T');
+        const dateObj = new Date(cleaned);
+        const now = new Date();
+        const diffMs = now - dateObj;
+        const diffSec = Math.floor(diffMs / 1000);
+        const diffMin = Math.floor(diffSec / 60);
+        const diffHr = Math.floor(diffMin / 60);
+
+        if (diffSec < 60) {
+          return 'just now';
+        } else if (diffMin < 60) {
+          return `${diffMin} minute${diffMin > 1 ? 's' : ''} ago`;
+        } else if (diffHr < 24) {
+          return `${diffHr} hour${diffHr > 1 ? 's' : ''} ago`;
+        } else {
+          const yesterday = new Date(now);
+          yesterday.setDate(now.getDate() - 1);
+          if (yesterday.toDateString() === dateObj.toDateString()) {
+            return 'Yesterday';
+          }
+          return dateObj.toLocaleDateString();
+        }
+      }
+
+      function escapeHtml(str) {
+        if (!str) return '';
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+    });
+  </script>
+</body>
+</html>

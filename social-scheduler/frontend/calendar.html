@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Scheduler - Content Calendar</title>
+  
+  <!-- CDN Imports for FullCalendar.js v6 (Exactly as requested) -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/calendar.css">
+  <style>
+    /* Additional inline layouts for elements missing in pre-built CSS */
+    .brand-meta-wrapper {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .logo-badge {
+      width: 28px;
+      height: 28px;
+      background-color: var(--accent-dim);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .topbar-center button {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .topbar-center button:hover {
+      background-color: var(--surface2);
+      border-color: var(--border-hover);
+    }
+
+    .topbar-center .today-btn {
+      border-radius: var(--radius);
+      width: auto;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .platform-icon {
+      font-weight: bold;
+      margin-right: 4px;
+    }
+
+    /* Event Inner HTML Layout */
+    .fc-custom-event {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      width: 100%;
+      padding: 2px 4px;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .fc-custom-event-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 9px;
+      opacity: 0.85;
+    }
+
+    .fc-custom-event-body {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 11px;
+    }
+
+    /* Platform styles on calendar events */
+    .platform-ig {
+      background-color: var(--ig-dim) !important;
+      border: 1px solid var(--ig-border) !important;
+      color: var(--ig) !important;
+    }
+    
+    .platform-li {
+      background-color: var(--li-dim) !important;
+      border: 1px solid var(--li-border) !important;
+      color: var(--li) !important;
+    }
+
+    .platform-fb {
+      background-color: var(--fb-dim) !important;
+      border: 1px solid var(--fb-border) !important;
+      color: var(--fb) !important;
+    }
+
+    .priority-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .priority-dot.high { background-color: var(--red); }
+    .priority-dot.medium { background-color: var(--yellow); }
+    .priority-dot.low { background-color: var(--green); }
+
+    /* Modal inputs layout */
+    .modal-checkbox-group {
+      display: flex;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: none;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    
+    .checkbox-label input {
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    /* History Edit List Layout */
+    .edit-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 12px;
+    }
+
+    .history-item-header {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 10px;
+      margin-bottom: 4px;
+    }
+
+    .history-instruction {
+      font-style: italic;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .history-caption {
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+
+    .panel-footer-actions {
+      padding: var(--space-md) 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="calendar-container">
+    
+    <!-- Top Header Bar -->
+    <header class="topbar topbar-wrapper">
+      <div class="topbar-left">
+        <a href="index.html" class="back-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </a>
+        <div class="logo-container">
+          <div class="logo-badge" id="brand-logo-letter">B</div>
+          <div class="brand-meta-wrapper">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <h3 id="brand-name-title">Loading Brand...</h3>
+              <button id="open-settings-btn" class="btn btn-ghost btn-icon" style="width: 24px; height: 24px; font-size: 14px;" title="Brand Settings">⚙️</button>
+            </div>
+            <span class="brand-meta" id="brand-industry-location">Retail &bull; Pune</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <button id="prev-month-btn" title="Previous Month">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <button class="today-btn" id="today-btn">Today</button>
+        <span class="month-display" id="month-year-title">June 2026</span>
+        <button id="next-month-btn" title="Next Month">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <a href="#" id="approval-queue-badge-btn" class="btn btn-sm" style="background-color: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3); color: var(--yellow); text-decoration: none; display: none; margin-right: var(--space-sm); font-weight: 600; align-items: center; gap: 4px;">
+          ⏳ <span id="pending-approval-count">0</span> pending
+        </a>
+        <!-- Monthly Context Button -->
+        <button id="open-context-btn" class="btn btn-sm" style="margin-right: var(--space-sm); gap: 5px; display: flex; align-items: center;" title="Manage monthly company context">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          <span id="context-btn-label">Add Context</span>
+        </button>
+        <!-- Select Dates Mode Button -->
+        <button id="toggle-multi-select-btn" class="btn btn-sm" style="margin-right: var(--space-sm); gap: 5px; display: flex; align-items: center; background-color: var(--surface); color: var(--text-muted); border-color: var(--border);" title="Toggle selection mode to choose specific dates">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          <span id="multi-select-btn-text">Select Dates</span>
+        </button>
+        <!-- Manual Post Button -->
+        <button id="open-manual-post-btn" class="btn btn-sm" style="margin-right: var(--space-sm); gap: 5px; display: flex; align-items: center;" title="Add a manual post idea">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span>Manual Post</span>
+        </button>
+        <div class="filter-pills" id="platform-filter-wrapper">
+          <button class="pill active" data-platform="all">All</button>
+          <button class="pill" data-platform="Instagram">Instagram</button>
+          <button class="pill" data-platform="LinkedIn">LinkedIn</button>
+          <button class="pill" data-platform="Facebook">Facebook</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Workspace Area -->
+    <div class="calendar-workspace">
+      
+      <!-- Left Sidebar controls -->
+      <aside class="left-sidebar">
+        
+        <!-- Brand Profile Summary -->
+        <div class="sidebar-section">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h4>Brand Profile</h4>
+            <button id="sidebar-edit-profile-btn" class="btn btn-ghost btn-icon" style="width: 20px; height: 20px; font-size: 10px;" title="Edit Profile">✏️</button>
+          </div>
+          <div id="sidebar-brand-summary" style="font-size: 11px; color: var(--text-muted); line-height: 1.4; max-height: 120px; overflow-y: auto; margin-top: 6px; padding-right: 4px; font-style: italic;">
+            Loading summary...
+          </div>
+        </div>
+        <!-- Workflow Status Filters -->
+        <div class="sidebar-section">
+          <h4>Workflow Status</h4>
+          <div class="status-filters" id="status-filter-wrapper">
+            <div class="status-filter-btn active" data-status="all">
+              <span class="stat-dot total"></span>
+              <span>All Statuses</span>
+            </div>
+            <div class="status-filter-btn" data-status="draft">
+              <span class="stat-dot draft"></span>
+              <span>Drafts</span>
+            </div>
+            <div class="status-filter-btn" data-status="approved">
+              <span class="stat-dot approved"></span>
+              <span>Approved</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pillar Performance Limits -->
+        <div class="sidebar-section">
+          <h4>Pillars Performance</h4>
+          <div id="pillars-distribution-container">
+            <p style="font-size: 11px; color: var(--text-faint);">No pillars initialized.</p>
+          </div>
+        </div>
+
+        <!-- Active Campaigns -->
+        <div class="sidebar-section">
+          <h4>Active Campaigns</h4>
+          <div id="active-campaigns-container">
+            <p style="font-size: 11px; color: var(--text-faint);">No active campaigns.</p>
+          </div>
+        </div>
+
+        <!-- Action Panel -->
+        <div class="quick-actions">
+          <div class="input-group" style="margin-bottom: var(--space-md); padding: 0 4px;">
+            <label for="gen-creativity" style="font-size:12px; margin-bottom:4px; display:block;">Calendar Creativity: <strong><span id="gen-creativity-display">0</span></strong></label>
+            <input type="range" id="gen-creativity" min="0" max="5" value="0" style="width:100%; accent-color:var(--accent);">
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-faint); margin-top:2px;"><span>0 (Default)</span><span>5 (Max)</span></div>
+          </div>
+          <button class="btn btn-primary" id="open-generate-modal-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+              <path d="M2 14h8.5a3.5 3.5 0 1 1 0-7H5"></path>
+            </svg>
+            <span id="generate-btn-text">Generate Schedule via AI</span>
+          </button>
+          
+          <!-- Hidden generate target dates button -->
+          <button class="btn btn-primary" id="generate-target-dates-btn" style="display: none; background-color: var(--accent); margin-top: 8px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            <span id="target-generate-btn-text">Generate for 0 Dates</span>
+          </button>
+          <button class="btn" id="open-campaign-modal-btn" style="margin-top: 8px; border-color: gold; color: gold;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+            </svg>
+            <span>Launch Campaign (Arc)</span>
+          </button>
+          <button class="btn" id="batch-generate-captions-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Batch Captions</span>
+          </button>
+          <button class="btn" id="analyze-edit-patterns-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20V10M18 20V4M6 20v-4"></path>
+            </svg>
+            <span>Analyze Edit Patterns</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Center grid calendar mapping -->
+      <main class="calendar-grid-wrapper">
+        <div id="full-calendar-node" style="height: 100%;"></div>
+
+        <!-- Calendar Loading Overlay -->
+        <div class="calendar-overlay" id="calendar-loading-overlay" style="display: none;">
+          <span class="spinner" style="width: 48px; height: 48px; border-width: 4px;"></span>
+          <div class="overlay-status-text" id="loading-status-text">Loading scheduled posts...</div>
+        </div>
+
+        <!-- Calendar Empty State -->
+        <div class="calendar-empty-state" id="calendar-empty-state" style="display: none;">
+          <h3>No Content Calendar Found</h3>
+          <p>You haven't generated a content calendar for this month and year yet. Click below to generate daily drafts via Gemini.</p>
+          <button class="btn btn-primary" id="empty-state-generate-btn">
+            Generate Calendar Schedule
+          </button>
+        </div>
+      </main>
+
+      <!-- Right detail side drawer -->
+      <div class="side-panel-overlay" id="drawer-overlay"></div>
+      <aside class="side-panel" id="detail-drawer">
+        <div class="panel-content" id="drawer-panel-content">
+          <!-- Populated dynamically by post-panel.js -->
+          <div class="panel-header">
+            <div class="close-btn" id="close-drawer-btn">&times;</div>
+            <div class="panel-header-badges">
+              <span class="badge badge-ig">Instagram</span>
+              <span class="badge badge-approved">Approved</span>
+            </div>
+            <h3>Post Concept Title</h3>
+            <div class="post-date">Scheduled: June 15, 2026 @ 10:00 AM</div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+    <!-- MONTHLY CONTEXT DRAWER -->
+  <div id="context-drawer-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:1000;" onclick="document.getElementById('close-context-btn').click()"></div>
+  <aside id="context-drawer" style="position:fixed; right:-440px; top:0; width:420px; height:100vh; background:var(--surface); border-left:1px solid var(--border); z-index:1001; display:flex; flex-direction:column; overflow:hidden; transition:right 0.28s cubic-bezier(0.4,0,0.2,1); box-shadow:-4px 0 24px rgba(0,0,0,0.18);">
+    <div class="panel-header" style="flex-shrink:0; padding:var(--space-md); border-bottom:1px solid var(--border);">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <h3 style="margin:0; font-size:15px;">&#128203; Monthly Context</h3>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;" id="context-drawer-subtitle">Add company context for AI calendar generation</div>
+        </div>
+        <button class="btn btn-ghost btn-icon" id="close-context-btn" style="border-radius:50%; width:28px; height:28px;">&#215;</button>
+      </div>
+      <div style="display:flex; gap:var(--space-sm); margin-top:var(--space-md);">
+        <button id="ctx-tab-editor" style="background:none; border:none; border-bottom:2px solid var(--accent); color:var(--accent); font-size:13px; font-weight:600; padding:4px 8px; cursor:pointer;">Editor</button>
+        <button id="ctx-tab-history" style="background:none; border:none; border-bottom:2px solid transparent; color:var(--text-muted); font-size:13px; font-weight:500; padding:4px 8px; cursor:pointer;">History</button>
+      </div>
+    </div>
+    <div id="ctx-panel-editor" style="flex:1; overflow-y:auto; padding:var(--space-md); display:flex; flex-direction:column; gap:var(--space-md);">
+      <div id="ctx-list" style="display:flex; flex-direction:column; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+        <p style="font-size:12px; color:var(--text-faint);">Loading contexts...</p>
+      </div>
+      <hr style="border:none; border-top:1px solid var(--border); margin:0;">
+      <h4 style="margin:0; font-size:13px;">Add New Context</h4>
+      <div class="input-group">
+        <label for="ctx-highlights" style="font-size:12px;">What's happening this month?</label>
+        <textarea id="ctx-highlights" class="input" rows="4" placeholder="e.g. We launched our new SEO audit service. Won Best Digital Agency at Gujarat Tech Summit."></textarea>
+      </div>
+      <div class="input-group">
+        <label for="ctx-campaign-name" style="font-size:12px;">Campaign name <span style="color:var(--text-faint);">(optional)</span></label>
+        <input type="text" id="ctx-campaign-name" class="input" placeholder="e.g. Monsoon Offer 2026">
+      </div>
+      <div class="input-group">
+        <label for="ctx-campaign-desc" style="font-size:12px;">Campaign description <span style="color:var(--text-faint);">(optional)</span></label>
+        <textarea id="ctx-campaign-desc" class="input" rows="3" placeholder="Brief description of the campaign goals and key messaging."></textarea>
+      </div>
+      <div class="input-group">
+        <label for="ctx-max-posts" style="font-size:12px;">Max posts referencing this: <strong><span id="ctx-max-posts-display">2</span></strong> out of total</label>
+        <input type="range" id="ctx-max-posts" min="1" max="5" value="2" style="width:100%; accent-color:var(--accent); margin-top:4px;">
+        <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-faint); margin-top:2px;"><span>1 (subtle)</span><span>5 (prominent)</span></div>
+      </div>
+      <div class="input-group">
+        <label for="ctx-note" style="font-size:12px;">Save note <span style="color:var(--text-faint);">(logged in history)</span></label>
+        <input type="text" id="ctx-note" class="input" placeholder="e.g. Updated before June regeneration">
+      </div>
+      <button class="btn btn-primary" id="ctx-save-btn" style="width:100%;">Add Context</button>
+      <p style="font-size:11px; color:var(--text-faint); text-align:center; margin:0;">New context will be added to the sequence. You can generate posts specifically for it.</p>
+    </div>
+    <div id="ctx-panel-history" style="flex:1; overflow-y:auto; padding:var(--space-md); display:none;">
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:var(--space-md);">Each save that changed the context is recorded here, newest first.</p>
+      <div id="ctx-history-list" style="display:flex; flex-direction:column; gap:var(--space-sm);">
+        <p style="font-size:12px; color:var(--text-faint);">No history yet.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MODAL: Regenerate Calendar Wizard -->
+  <div class="modal-overlay" id="regenerate-calendar-modal" style="display: none;">
+    <div class="modal" style="width: 500px;">
+      <div class="modal-header">
+        <h3>Regenerate Content Calendar</h3>
+        <button class="btn btn-ghost btn-icon" id="close-regenerate-modal" style="border-radius: 50%; width: 28px; height: 28px;">&times;</button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: var(--space-md);">
+        This month already has a calendar! Select which AI drafts you want to <strong>keep</strong>. The remaining drafts will be discarded and replaced with new ideas to meet your monthly platform goals.
+      </p>
+      <div class="amber-box" style="margin-bottom: var(--space-md); padding: 8px 12px; font-size: 12px;">
+        <strong>Note:</strong> Manually added posts and Approved posts are automatically locked and cannot be discarded.
+      </div>
+      
+      <div id="regenerate-drafts-list" style="max-height: 250px; overflow-y: auto; margin-bottom: var(--space-md); display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--border); padding: 8px; border-radius: var(--radius); background: var(--surface);">
+        <div style="font-size:12px; color:var(--text-faint); text-align:center; padding: 20px 0;">Loading drafts...</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <button class="btn btn-primary" id="start-regeneration-btn" style="width: 100%;">
+        Regenerate Remaining Posts
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: Generate Calendar Dialog -->
+  <div class="modal-overlay" id="generate-calendar-modal" style="display: none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Generate Content Calendar</h3>
+        <button class="btn btn-ghost btn-icon" id="close-generate-modal" style="border-radius: 50%; width: 28px; height: 28px;">&times;</button>
+      </div>
+      
+      <div class="input-group">
+        <label for="gen-year">Year</label>
+        <input type="number" class="input" id="gen-year" value="2026" min="2024" max="2030">
+      </div>
+
+      <div class="input-group">
+        <label for="gen-month">Month</label>
+        <select class="select" id="gen-month">
+          <option value="1">January</option>
+          <option value="2">February</option>
+          <option value="3">March</option>
+          <option value="4">April</option>
+          <option value="5">May</option>
+          <option value="6" selected>June</option>
+          <option value="7">July</option>
+          <option value="8">August</option>
+          <option value="9">September</option>
+          <option value="10">October</option>
+          <option value="11">November</option>
+          <option value="12">December</option>
+        </select>
+      </div>
+
+      <div class="input-group">
+        <label for="gen-duration">Duration</label>
+        <select class="select" id="gen-duration">
+          <option value="30" selected>Full Month (30 Days)</option>
+          <option value="14">Half Month (14 Days)</option>
+          <option value="7">One Week (7 Days)</option>
+        </select>
+      </div>
+
+      <div class="input-group">
+        <label>Platforms to include</label>
+        <div class="modal-checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="gen-plat-ig" value="Instagram" checked> Instagram
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="gen-plat-li" value="LinkedIn" checked> LinkedIn
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="gen-plat-fb" value="Facebook" checked> Facebook
+          </label>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <button class="btn btn-primary" id="start-generation-btn" style="width: 100%;">
+        Generate Schedule via AI
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: Manual Post Dialog -->
+  <div class="modal-overlay" id="manual-post-modal" style="display: none;">
+    <div class="modal" style="width: 500px;">
+      <div class="modal-header">
+        <h3>Create Manual Post</h3>
+        <button class="btn btn-ghost btn-icon" id="close-manual-post-modal" style="border-radius: 50%; width: 28px; height: 28px;">&times;</button>
+      </div>
+      
+      <div style="display:flex; gap:var(--space-md);">
+        <div class="input-group" style="flex:1;">
+          <label for="manual-date">Date</label>
+          <input type="date" class="input" id="manual-date">
+        </div>
+        <div class="input-group" style="flex:1;">
+          <label for="manual-platform">Platform</label>
+          <select class="select" id="manual-platform">
+            <option value="Instagram">Instagram</option>
+            <option value="LinkedIn">LinkedIn</option>
+            <option value="Facebook">Facebook</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:var(--space-md);">
+        <div class="input-group" style="flex:1;">
+          <label for="manual-post-type">Format</label>
+          <select class="select" id="manual-post-type">
+            <option value="static">Static Image</option>
+            <option value="carousel">Carousel</option>
+            <option value="reel">Video/Reel</option>
+            <option value="text">Text Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label for="manual-idea">Your Raw Idea</label>
+        <textarea id="manual-idea" class="input" rows="4" placeholder="What do you want to post about? E.g., 'A post showing our team working late to hit a deadline, showing dedication.'"></textarea>
+      </div>
+
+      <div class="divider"></div>
+
+      <div style="display: flex; gap: 10px; margin-top: 10px;">
+        <button class="btn btn-secondary" id="save-manual-post-btn" style="flex:1;">
+          Save to Calendar
+        </button>
+        <button class="btn btn-primary" id="suggest-creative-btn" style="flex:1; background: linear-gradient(135deg, #8b5cf6, #ec4899); border: none;">
+          ✨ Suggest Creative Brief
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Brand Settings Dialog -->
+  <div class="modal-overlay" id="brand-settings-modal" style="display: none;">
+    <div class="modal" style="width: 800px; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h3>Brand Settings</h3>
+        <button class="btn btn-ghost btn-icon" id="close-settings-modal" style="border-radius: 50%; width: 28px; height: 28px;">&times;</button>
+      </div>
+
+      <div class="settings-tabs" style="display: flex; gap: 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px; padding-bottom: 8px;">
+        <button class="tab-btn active" data-tab="profile-tab" style="background: none; border: none; color: var(--text); font-weight: 600; cursor: pointer;">Profile Details</button>
+        <button class="tab-btn" data-tab="key-dates-tab" style="background: none; border: none; color: var(--text-muted); cursor: pointer;">Key Dates</button>
+      </div>
+
+      <div class="settings-content" style="overflow-y: auto; flex: 1;">
+        <!-- Profile Details Tab -->
+        <div id="profile-tab" class="tab-pane">
+          <div class="input-group">
+            <label for="settings-tagline">Brand Motto / Tagline</label>
+            <input type="text" class="input" id="settings-tagline" placeholder="e.g. Just Do It">
+          </div>
+          <div class="input-group">
+            <label for="settings-description">Brand Description</label>
+            <textarea class="input" id="settings-description" rows="3" placeholder="e.g. We are a family-owned bakery..."></textarea>
+          </div>
+          <div class="input-group">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+              <label for="settings-summary">AI Content Briefing (Summary)</label>
+            </div>
+            <p style="font-size: 11px; color: var(--text-faint); margin: 0 0 8px 0;">This is the exact briefing passed to the AI. It auto-updates when you change core settings, but you can override it here.</p>
+            <textarea class="input" id="settings-summary" rows="5"></textarea>
+          </div>
+          <h4>Tone of Voice (1-10)</h4>
+          <div style="display: flex; gap: var(--space-md); flex-wrap: wrap; margin-bottom: var(--space-md);">
+            <div class="input-group" style="flex: 1 1 45%;">
+              <label>Formality (<span id="val-formality">5</span>)</label>
+              <input type="range" id="settings-formality" min="1" max="10" value="5" oninput="document.getElementById('val-formality').innerText=this.value">
+            </div>
+            <div class="input-group" style="flex: 1 1 45%;">
+              <label>Humor (<span id="val-humor">5</span>)</label>
+              <input type="range" id="settings-humor" min="1" max="10" value="5" oninput="document.getElementById('val-humor').innerText=this.value">
+            </div>
+          </div>
+          <button class="btn btn-primary" id="save-profile-btn" style="width: 100%;">Save Profile</button>
+        </div>
+
+        <!-- Key Dates Tab -->
+        <div id="key-dates-tab" class="tab-pane" style="display: none;">
+          <div id="key-dates-list" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
+            <!-- Key dates will render here -->
+          </div>
+          
+          <div style="border: 1px solid var(--border); padding: 12px; border-radius: var(--radius);">
+            <h4>Add New Key Date</h4>
+            <div class="input-group">
+              <label>Event Name</label>
+              <input type="text" class="input" id="kd-name" placeholder="e.g. Store Anniversary">
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <div class="input-group" style="flex: 1;">
+                <label>Month</label>
+                <input type="number" class="input" id="kd-month" min="1" max="12" placeholder="1-12">
+              </div>
+              <div class="input-group" style="flex: 1;">
+                <label>Day</label>
+                <input type="number" class="input" id="kd-day" min="1" max="31" placeholder="1-31">
+              </div>
+              <div class="input-group" style="flex: 1;">
+                <label>Type</label>
+                <select class="select" id="kd-type">
+                  <option value="annual">Annual (Repeats)</option>
+                  <option value="one_time">One-Time Event</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-secondary" id="save-key-date-btn" style="width: 100%; margin-top: 8px;">Add Key Date</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js?v=5"></script>
+  <script src="/js/state.js?v=4"></script>
+  <!-- Campaign Launch Modal -->
+  <div class="modal-overlay" id="campaign-launch-modal" style="display: none;">
+    <div class="modal" style="width: 500px;">
+      <div class="modal-header">
+        <h3>Create Launch Campaign</h3>
+        <button class="btn btn-ghost btn-icon" id="close-campaign-modal">&times;</button>
+      </div>
+      <div class="input-group">
+        <label for="campaign-name">Campaign Name</label>
+        <input type="text" class="input" id="campaign-name" placeholder="e.g. Summer Collection Drop">
+      </div>
+      <div style="display: flex; gap: var(--space-md);">
+        <div class="input-group" style="flex: 1;">
+          <label for="campaign-launch-date">Launch Date</label>
+          <input type="date" class="input" id="campaign-launch-date">
+        </div>
+        <div class="input-group" style="flex: 1;">
+          <label for="campaign-duration">Buildup Duration (Days)</label>
+          <input type="number" class="input" id="campaign-duration" min="7" max="14" value="14">
+        </div>
+      </div>
+      <div class="input-group">
+        <label for="campaign-objective">Objective & Assets Description</label>
+        <textarea class="input" id="campaign-objective" rows="4" placeholder="Describe what you are launching, the core value proposition, and any visual assets we should hint at."></textarea>
+      </div>
+      <div class="input-group">
+        <label>Platforms</label>
+        <div style="display: flex; gap: 10px; margin-top: 5px;">
+          <label><input type="checkbox" name="campaign-platform" value="Instagram" checked> Instagram</label>
+          <label><input type="checkbox" name="campaign-platform" value="LinkedIn" checked> LinkedIn</label>
+          <label><input type="checkbox" name="campaign-platform" value="Facebook" checked> Facebook</label>
+        </div>
+      </div>
+      
+      <h4>Campaign Voice & Creativity</h4>
+      <div style="display: flex; gap: var(--space-md); flex-wrap: wrap; margin-bottom: var(--space-md); background: var(--surface2); padding: 10px; border-radius: 8px;">
+        <div class="input-group" style="flex: 1 1 100%; margin-bottom: 8px;">
+          <label>Campaign Creativity (<span id="val-campaign-creativity">0</span>/5)</label>
+          <input type="range" id="campaign-creativity" min="0" max="5" value="0" oninput="document.getElementById('val-campaign-creativity').innerText=this.value" style="width: 100%; accent-color: var(--accent);">
+        </div>
+        <div class="input-group" style="flex: 1 1 45%; margin-bottom: 8px;">
+          <label>Formality (<span id="val-campaign-formality">5</span>/10)</label>
+          <input type="range" id="campaign-formality" min="1" max="10" value="5" oninput="document.getElementById('val-campaign-formality').innerText=this.value" style="width: 100%;">
+        </div>
+        <div class="input-group" style="flex: 1 1 45%; margin-bottom: 8px;">
+          <label>Humor (<span id="val-campaign-humor">5</span>/10)</label>
+          <input type="range" id="campaign-humor" min="1" max="10" value="5" oninput="document.getElementById('val-campaign-humor').innerText=this.value" style="width: 100%;">
+        </div>
+        <div class="input-group" style="flex: 1 1 45%;">
+          <label>Boldness (<span id="val-campaign-boldness">5</span>/10)</label>
+          <input type="range" id="campaign-boldness" min="1" max="10" value="5" oninput="document.getElementById('val-campaign-boldness').innerText=this.value" style="width: 100%;">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="cancel-campaign-btn">Cancel</button>
+        <button class="btn btn-primary" id="generate-campaign-btn" style="background-color: gold; color: #111;">Generate Story Arc</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/post-panel.js?v=2"></script>
+  <script src="js/calendar.js?v=2"></script>
+</body>
+</html>

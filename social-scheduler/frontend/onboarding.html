@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Scheduler - Onboard Brand</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <style>
+    .onboarding-container {
+      max-width: 720px;
+      margin: 60px auto;
+      padding: 0 var(--space-lg);
+    }
+
+    .back-nav {
+      margin-bottom: var(--space-md);
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      transition: color 0.15s ease;
+    }
+
+    .back-link:hover {
+      color: var(--text);
+    }
+
+    /* Stepper Header */
+    .stepper {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-xl);
+      position: relative;
+    }
+
+    .stepper::before {
+      content: '';
+      position: absolute;
+      top: 15px;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background-color: var(--surface3);
+      z-index: 1;
+    }
+
+    .stepper-progress {
+      position: absolute;
+      top: 15px;
+      left: 10%;
+      width: 0%;
+      height: 2px;
+      background-color: var(--accent);
+      z-index: 2;
+      transition: width 0.3s ease;
+    }
+
+    .step-node {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background-color: var(--surface2);
+      border: 2px solid var(--surface3);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.3s ease;
+    }
+
+    .step-node.active .step-circle {
+      background-color: var(--bg);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 12px rgba(79, 142, 247, 0.2);
+    }
+
+    .step-node.completed .step-circle {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .step-node.active .step-label {
+      color: var(--text);
+    }
+
+    /* Steps Cards */
+    .wizard-card {
+      display: none;
+      animation: slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .wizard-card.active {
+      display: block;
+    }
+
+    @keyframes slide-up {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-md);
+    }
+
+    .full-width {
+      grid-column: span 2;
+    }
+
+    .step-header {
+      margin-bottom: var(--space-lg);
+    }
+
+    .step-header h2 {
+      margin-bottom: 4px;
+    }
+
+    /* Range Sliders */
+    .slider-row {
+      display: grid;
+      grid-template-columns: 180px 1fr 40px;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .slider-row label {
+      text-align: left;
+    }
+
+    .slider-container {
+      position: relative;
+    }
+
+    .slider-input {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--surface3);
+      outline: none;
+      margin: 0;
+    }
+
+    .slider-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      transition: transform 0.1s;
+    }
+
+    .slider-input::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .slider-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      text-align: right;
+    }
+
+    /* Tag Input CSS */
+    .tag-input-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px;
+      min-height: 38px;
+      background-color: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-sizing: border-box;
+    }
+
+    .tag-input-container:focus-within {
+      border-color: var(--accent);
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background-color: var(--surface3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .tag-chip button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+    }
+
+    .tag-chip button:hover {
+      color: var(--red);
+    }
+
+    .tag-text-input {
+      flex: 1;
+      min-width: 120px;
+      border: none;
+      background: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 2px 4px;
+    }
+
+    /* Navigation Buttons */
+    .wizard-actions {
+      display: flex;
+      justify-content: space-between;
+      margin-top: var(--space-xl);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Summary list for Step 4 */
+    .review-section {
+      background-color: var(--surface2);
+      border-radius: var(--radius-lg);
+      padding: var(--space-md);
+      margin-bottom: var(--space-md);
+      border: 1px solid var(--border);
+    }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      row-gap: var(--space-sm);
+      font-size: 13px;
+    }
+
+    .review-label {
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .review-val {
+      color: var(--text);
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .full-width {
+        grid-column: span 1;
+      }
+      .slider-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-xs);
+      }
+      .slider-val {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="onboarding-container">
+    <div class="back-nav">
+      <a href="index.html" class="back-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back to Brand Selection
+      </a>
+    </div>
+
+    <!-- Stepper Tracker -->
+    <div class="stepper">
+      <div class="stepper-progress" id="stepper-progress"></div>
+      
+      <div class="step-node active" id="step-node-1">
+        <div class="step-circle">1</div>
+        <span class="step-label">Brand Details</span>
+      </div>
+      <div class="step-node" id="step-node-2">
+        <div class="step-circle">2</div>
+        <span class="step-label">Audience</span>
+      </div>
+      <div class="step-node" id="step-node-3">
+        <div class="step-circle">3</div>
+        <span class="step-label">Voice & Tone</span>
+      </div>
+      <div class="step-node" id="step-node-4">
+        <div class="step-circle">4</div>
+        <span class="step-label">Review</span>
+      </div>
+    </div>
+
+    <!-- Wizard Form -->
+    <form id="onboarding-form" onsubmit="return false;">
+      
+      <!-- STEP 1: Core Details -->
+      <div class="card wizard-card active" id="wizard-step-1">
+        <div class="step-header">
+          <h2>Core Brand Identity</h2>
+          <p>Provide primary identity details about your business and brand profile.</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="input-group">
+            <label for="brand-name">Brand Name *</label>
+            <input type="text" class="input" id="brand-name" placeholder="e.g. Acme Coffee Co." required>
+          </div>
+
+          <div class="input-group">
+            <label for="brand-industry">Industry *</label>
+            <select class="select" id="brand-industry" required>
+              <option value="" disabled selected>Select an industry...</option>
+              <option value="Retail">Retail</option>
+              <option value="Food & Beverage">Food & Beverage</option>
+              <option value="Software">Software & Tech</option>
+              <option value="Apparel & Fashion">Apparel & Fashion</option>
+              <option value="Health & Wellness">Health & Wellness</option>
+              <option value="Jewelry">Jewelry</option>
+              <option value="Finance & Real Estate">Finance & Real Estate</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Professional Services">Professional Services</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="brand-city">City *</label>
+            <input type="text" class="input" id="brand-city" placeholder="e.g. Pune" required>
+          </div>
+
+          <div class="input-group">
+            <label for="brand-state">State *</label>
+            <input type="text" class="input" id="brand-state" placeholder="e.g. Maharashtra" required>
+          </div>
+
+          <div class="input-group full-width" style="margin-top: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+              <label for="brand-description">Brand Description</label>
+              <button type="button" class="btn btn-ghost" id="auto-gen-desc-btn" style="font-size: 11px; padding: 2px 8px; color: var(--accent);">Auto-Generate with AI</button>
+            </div>
+            <p style="font-size: 11px; color: var(--text-faint); margin: 0 0 8px 0;">Keep it concise and pointed about what the brand is.</p>
+            <textarea class="input" id="brand-description" rows="3" placeholder="e.g. We are a family-owned bakery specializing in gluten-free sourdough and pastries..."></textarea>
+          </div>
+
+          <div class="input-group">
+            <label for="brand-website">Website URL</label>
+            <input type="url" class="input" id="brand-website" placeholder="https://example.com">
+          </div>
+
+          <div class="input-group">
+            <label for="brand-size">Company Size</label>
+            <select class="select" id="brand-size">
+              <option value="" selected>Choose size...</option>
+              <option value="1-10">1-10 Employees</option>
+              <option value="11-50">11-50 Employees</option>
+              <option value="51-200">51-200 Employees</option>
+              <option value="201+">201+ Employees</option>
+            </select>
+          </div>
+
+          <div class="input-group full-width">
+            <label for="brand-tagline">Tagline / Mission statement</label>
+            <input type="text" class="input" id="brand-tagline" placeholder="e.g. Brewed locally, loved globally.">
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Target Audience Details -->
+      <div class="card wizard-card" id="wizard-step-2">
+        <div class="step-header">
+          <h2>Target Audience Persona</h2>
+          <p>Define the ideal customer and community demographics for content generation.</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="input-group full-width">
+            <label for="brand-ideal-customer">Ideal Customer Description</label>
+            <textarea class="textarea" id="brand-ideal-customer" placeholder="Describe who loves your products. E.g. Tech professionals and remote workers looking for specialty craft coffee in Pune."></textarea>
+          </div>
+
+          <div class="input-group">
+            <label for="brand-audience-age">Age Range</label>
+            <select class="select" id="brand-audience-age">
+              <option value="" selected>Select age scope...</option>
+              <option value="Gen Z (18-24)">Gen Z (18-24)</option>
+              <option value="Millennials (25-34)">Millennials (25-34)</option>
+              <option value="Gen X (35-50)">Gen X (35-50)</option>
+              <option value="Broad Audience">Broad Audience</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="brand-audience-gender">Gender Skew</label>
+            <select class="select" id="brand-audience-gender">
+              <option value="" selected>Select gender...</option>
+              <option value="Mainly Female">Mainly Female</option>
+              <option value="Mainly Male">Mainly Male</option>
+              <option value="Neutral / Even">Neutral / Even</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="brand-audience-income">Income Level</label>
+            <select class="select" id="brand-audience-income">
+              <option value="" selected>Select income bracket...</option>
+              <option value="Mass Market">Mass Market</option>
+              <option value="Middle Income">Middle Income</option>
+              <option value="Premium / Affluent">Premium / Affluent</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="brand-audience-location">Location Scope</label>
+            <select class="select" id="brand-audience-location">
+              <option value="" selected>Select geographic scope...</option>
+              <option value="Hyperlocal / City">Hyperlocal / City-wide</option>
+              <option value="Regional / State">Regional / State-wide</option>
+              <option value="National">National</option>
+              <option value="Global">Global</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="brand-lang-primary">Primary Language</label>
+            <input type="text" class="input" id="brand-lang-primary" placeholder="e.g. English">
+          </div>
+
+          <div class="input-group">
+            <label for="brand-lang-secondary">Secondary Language (e.g. local dialect)</label>
+            <input type="text" class="input" id="brand-lang-secondary" placeholder="e.g. Marathi / Hindi">
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: Voice & Tone -->
+      <div class="card wizard-card" id="wizard-step-3">
+        <div class="step-header">
+          <h2>Brand Voice & Tone</h2>
+          <p>Establish settings that fine-tune how Gemini generates copywriting copy drafts.</p>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-lg);">
+          <!-- Sliders -->
+          <div class="slider-row">
+            <label>Formality</label>
+            <input type="range" min="1" max="10" value="5" class="slider-input" id="voice-formality">
+            <span class="slider-val" id="val-formality">5</span>
+          </div>
+
+          <div class="slider-row">
+            <label>Humor</label>
+            <input type="range" min="1" max="10" value="5" class="slider-input" id="voice-humor">
+            <span class="slider-val" id="val-humor">5</span>
+          </div>
+
+          <div class="slider-row">
+            <label>Boldness</label>
+            <input type="range" min="1" max="10" value="5" class="slider-input" id="voice-boldness">
+            <span class="slider-val" id="val-boldness">5</span>
+          </div>
+
+          <div class="slider-row">
+            <label>Emotionality</label>
+            <input type="range" min="1" max="10" value="5" class="slider-input" id="voice-emotionality">
+            <span class="slider-val" id="val-emotionality">5</span>
+          </div>
+
+          <div class="slider-row">
+            <label>Education / Entertainment</label>
+            <input type="range" min="1" max="10" value="5" class="slider-input" id="voice-edu-ent">
+            <span class="slider-val" id="val-edu-ent">5</span>
+          </div>
+
+          <div class="slider-row">
+            <label>Local / Aspirational</label>
+            <input type="range" min="1" max="10" value="5" class="slider-input" id="voice-loc-asp">
+            <span class="slider-val" id="val-loc-asp">5</span>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="form-grid">
+          <!-- Voice Adjectives Tag Input -->
+          <div class="input-group full-width">
+            <label>Voice Adjectives (Press enter or comma to add)</label>
+            <div class="tag-input-container" id="adjectives-tags-wrapper">
+              <input type="text" class="tag-text-input" id="adjectives-tag-input" placeholder="e.g. friendly, bold, authentic">
+            </div>
+          </div>
+
+          <!-- Words to Avoid Tag Input -->
+          <div class="input-group full-width">
+            <label>Words to Never Use</label>
+            <div class="tag-input-container" id="avoid-tags-wrapper">
+              <input type="text" class="tag-text-input" id="avoid-tag-input" placeholder="e.g. cheap, guarantee, spammy words">
+            </div>
+          </div>
+
+          <!-- Phrases to Always Use Tag Input -->
+          <div class="input-group full-width">
+            <label>Phrases to Always Use</label>
+            <div class="tag-input-container" id="phrases-tags-wrapper">
+              <input type="text" class="tag-text-input" id="phrases-tag-input" placeholder="e.g. hand-picked beans, fresh brew, local flavor">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4: Review and Competitors -->
+      <div class="card wizard-card" id="wizard-step-4">
+        <div class="step-header">
+          <h2>Competitor Scope & Summary</h2>
+          <p>Add context on market competition and review your settings before finalization.</p>
+        </div>
+
+        <div class="form-grid" style="margin-bottom: var(--space-lg);">
+          <div class="input-group full-width">
+            <label>Competitors social handles (e.g. @acme_coffee)</label>
+            <div class="tag-input-container" id="competitors-tags-wrapper">
+              <input type="text" class="tag-text-input" id="competitors-tag-input" placeholder="e.g. @competitor_insta, @competitor_co">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="brand-competitors-diff">Key Differentiation</label>
+            <input type="text" class="input" id="brand-competitors-diff" placeholder="e.g. We roast in-house in small batches daily.">
+          </div>
+
+          <div class="input-group">
+            <label for="brand-competitors-avoid">Overused Competitor Topics</label>
+            <input type="text" class="input" id="brand-competitors-avoid" placeholder="e.g. generic generic discounts, latte art photos">
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <h3>Review Brand Setup</h3>
+        <div class="review-section">
+          <div class="review-grid">
+            <div class="review-label">Brand Name:</div>
+            <div class="review-val" id="review-brand-name">-</div>
+
+            <div class="review-label">Industry:</div>
+            <div class="review-val" id="review-brand-industry">-</div>
+
+            <div class="review-label">Location:</div>
+            <div class="review-val" id="review-brand-location">-</div>
+
+            <div class="review-label">Voice Adjectives:</div>
+            <div class="review-val" id="review-brand-adjectives">-</div>
+
+            <div class="review-label">Pillar Generation:</div>
+            <div class="review-val" style="color: var(--green); font-weight: 500;">AI Auto-Generation (Default templates will be recommended from Gemini)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Buttons -->
+      <div class="wizard-actions">
+        <button type="button" class="btn" id="prev-btn" style="visibility: hidden;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Previous
+        </button>
+        <button type="button" class="btn btn-primary" id="next-btn">
+          Next
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/onboarding.js"></script>
+</body>
+</html>

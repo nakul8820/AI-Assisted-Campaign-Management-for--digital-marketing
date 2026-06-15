@@ -1,0 +1,34 @@
+# Environments
+.env
+.venv/
+env/
+venv/
+ENV/
+.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Database
+*.db
+*.sqlite3
+scheduler.db
+social-scheduler/scheduler.db
+social-scheduler/backend/scheduler.db
+
+# Mock company / seed files
+seed_demo_brand.py
+social-scheduler/backend/scripts/seed_demo_brand.py
+*mock*company*
+
+# OS Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
