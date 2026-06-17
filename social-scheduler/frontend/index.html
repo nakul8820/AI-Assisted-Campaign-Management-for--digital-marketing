@@ -3,84 +3,118 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Social Scheduler - Select Brand</title>
+  <title>Agency Dashboard - Social Scheduler</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <style>
-    .landing-wrapper {
-      max-width: 1000px;
-      margin: 80px auto;
+    .dashboard-wrapper {
+      max-width: 1200px;
+      margin: 40px auto;
       padding: 0 var(--space-lg);
     }
     
-    .landing-header {
+    .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: var(--space-xl);
     }
 
-    .landing-title h1 {
-      margin: 0 0 6px 0;
-      font-size: 28px;
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .topbar-title h1 {
+      margin: 0;
+      font-size: 24px;
       font-weight: 700;
-      letter-spacing: -0.5px;
-      background: linear-gradient(135deg, #ffffff 30%, var(--text-muted) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: var(--text);
     }
 
-    .landing-title p {
-      margin: 0;
-      font-size: 14px;
-      color: var(--text-muted);
-    }
-
-    .brands-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: var(--space-md);
-    }
-
-    .brand-card {
+    .section-header {
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      height: 180px;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      background: radial-gradient(circle at top right, rgba(79, 142, 247, 0.04), transparent 50%), var(--surface);
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      margin-top: var(--space-2xl);
     }
 
-    .brand-card:hover {
-      border-color: var(--accent);
-      transform: translateY(-2px);
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .brand-card-top {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-xs);
-    }
-
-    .brand-card-top h3 {
+    .section-header h2 {
       margin: 0;
-      font-size: 18px;
+      font-size: 20px;
       font-weight: 600;
       color: var(--text);
     }
 
-    .brand-card-top .industry-tag {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      font-weight: 600;
-      color: var(--accent);
+    /* Section 1: Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-md);
     }
 
-    .brand-card-top .location-meta {
+    .stat-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: var(--space-lg);
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Section 2: Campaigns */
+    .campaigns-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--space-md);
+    }
+
+    .campaign-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      cursor: pointer;
+      padding: var(--space-md);
+      transition: all 0.2s ease;
+    }
+
+    .campaign-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .campaign-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .campaign-card-content h4 {
+      margin: 0 0 4px 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .campaign-brand {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: var(--space-sm);
+    }
+
+    .campaign-date-range {
       font-size: 12px;
       color: var(--text-muted);
       display: flex;
@@ -88,220 +122,527 @@
       gap: 4px;
     }
 
-    .brand-card-bottom {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    /* Section 3 & 4: Tables */
+    .table-container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
     }
 
-    .completion-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      font-weight: 500;
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: var(--space-md) var(--space-lg);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+
+    td {
+      padding: var(--space-md) var(--space-lg);
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 14px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .client-name-cell {
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .client-name-cell:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .meta-text {
+      font-size: 13px;
       color: var(--text-muted);
     }
 
-    .completion-percent {
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .progress-bar-track {
-      width: 100%;
+    .progress-bar-container {
+      width: 60px;
       height: 4px;
-      background-color: var(--surface3);
+      background: var(--surface3);
       border-radius: 2px;
       overflow: hidden;
     }
 
     .progress-bar-fill {
       height: 100%;
-      background: linear-gradient(90deg, var(--accent) 0%, #76a5f7 100%);
+      background: var(--accent);
       border-radius: 2px;
-      width: 0%;
-      transition: width 0.8s ease;
+    }
+
+    .platform-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .platform-pill {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--surface3);
+      color: var(--text-muted);
     }
 
     .empty-state {
+      padding: var(--space-xl);
       text-align: center;
-      padding: var(--space-xl) var(--space-lg);
-      background-color: var(--surface);
+      color: var(--text-muted);
+      background: var(--surface);
       border: 1px dashed var(--border);
-      border-radius: var(--radius-xl);
-      margin-top: var(--space-xl);
-      display: none;
+      border-radius: var(--radius-lg);
     }
 
-    .empty-state h3 {
-      font-size: 18px;
-      font-weight: 600;
-      margin-bottom: var(--space-xs);
-    }
-
-    .empty-state p {
-      max-width: 380px;
-      margin: 0 auto var(--space-lg) auto;
-      font-size: 13px;
-    }
-
-    .grid-skeleton {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: var(--space-md);
-    }
-
-    .skeleton-card {
-      height: 180px;
+    .empty-state-calm {
+      padding: var(--space-xl);
+      text-align: center;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: var(--space-lg);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
     }
+
+    .empty-state-calm svg {
+      color: var(--green, #10b981); /* fallback to green if not defined */
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: var(--space-xs);
+    }
+
+    .filter-pill {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 4px 12px;
+      border-radius: 100px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--text-muted);
+      color: var(--text);
+    }
+
+    .filter-pill.active {
+      background: var(--text);
+      color: var(--surface);
+      border-color: var(--text);
+    }
+
+    .error-state {
+      text-align: center;
+      padding: 80px 24px;
+    }
+
+    .error-state h2 {
+      color: var(--red);
+      margin-bottom: 16px;
+    }
+
+    .inline-error {
+      color: var(--red);
+      font-size: 13px;
+      padding: var(--space-md);
+      background: rgba(239, 68, 68, 0.1);
+      border-radius: var(--radius-md);
+    }
+
+    /* Additional badge colors */
+    .badge-amber {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    
+    .badge-festival { background: rgba(236, 72, 153, 0.15); color: #ec4899; border: 1px solid rgba(236, 72, 153, 0.3); }
+    .badge-launch { background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-always-on { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-event { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.3); }
+    .badge-awareness { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+
+    /* Skeletons */
+    .skeleton-text { height: 14px; border-radius: 4px; margin-bottom: 8px; }
+    .skeleton-text.large { height: 24px; width: 60%; }
+    .skeleton-text.small { height: 12px; width: 40%; }
+    
   </style>
 </head>
 <body>
 
-  <div class="landing-wrapper">
-    <div class="landing-header">
-      <div class="landing-title">
-        <h1>Social Media Scheduler</h1>
-        <p>Select a brand profile to manage your scheduled content</p>
+  <div class="dashboard-wrapper" id="main-content">
+    
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title">
+          <h1>Agency Campaign Manager</h1>
+        </div>
+        <span class="badge">POC v1.0</span>
       </div>
-      <a href="onboarding.html" class="btn btn-primary" id="add-brand-btn">
+      <a href="onboarding.html" class="btn btn-primary">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <line x1="12" y1="5" x2="12" y2="19"></line>
           <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
-        Add Brand
+        New Client
       </a>
     </div>
 
-    <!-- Loading Skeleton Grid -->
-    <div class="grid-skeleton" id="brands-skeleton">
-      <div class="skeleton-card">
-        <div style="display: flex; flex-direction: column; gap: 8px;">
-          <div class="skeleton" style="width: 80px; height: 12px;"></div>
-          <div class="skeleton" style="width: 160px; height: 20px;"></div>
-          <div class="skeleton" style="width: 100px; height: 12px;"></div>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 6px;">
-          <div class="skeleton" style="width: 100%; height: 10px;"></div>
-        </div>
-      </div>
-      <div class="skeleton-card">
-        <div style="display: flex; flex-direction: column; gap: 8px;">
-          <div class="skeleton" style="width: 60px; height: 12px;"></div>
-          <div class="skeleton" style="width: 140px; height: 20px;"></div>
-          <div class="skeleton" style="width: 120px; height: 12px;"></div>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 6px;">
-          <div class="skeleton" style="width: 100%; height: 10px;"></div>
-        </div>
-      </div>
-      <div class="skeleton-card">
-        <div style="display: flex; flex-direction: column; gap: 8px;">
-          <div class="skeleton" style="width: 90px; height: 12px;"></div>
-          <div class="skeleton" style="width: 180px; height: 20px;"></div>
-          <div class="skeleton" style="width: 80px; height: 12px;"></div>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 6px;">
-          <div class="skeleton" style="width: 100%; height: 10px;"></div>
-        </div>
+    <!-- Section 1: Overview Stats -->
+    <div class="stats-grid" id="stats-section">
+      <div class="card card-sm stat-card skeleton"></div>
+      <div class="card card-sm stat-card skeleton"></div>
+      <div class="card card-sm stat-card skeleton"></div>
+      <div class="card card-sm stat-card skeleton"></div>
+    </div>
+
+    <!-- Section 2: Active Campaigns -->
+    <div class="section-header">
+      <h2>Active campaigns</h2>
+      <span class="badge" id="active-campaigns-count">-</span>
+    </div>
+    <div id="campaigns-section">
+      <div class="campaigns-grid">
+        <div class="card campaign-card skeleton" style="height: 120px;"></div>
+        <div class="card campaign-card skeleton" style="height: 120px;"></div>
+        <div class="card campaign-card skeleton" style="height: 120px;"></div>
       </div>
     </div>
 
-    <!-- Brands Grid -->
-    <div class="brands-grid" id="brands-container" style="display: none;"></div>
-
-    <!-- Empty State -->
-    <div class="empty-state" id="empty-state">
-      <h3>No Brand Profiles Found</h3>
-      <p>Create your first brand profile to start scheduling posts and generating AI-powered captions tailored to your audience.</p>
-      <a href="onboarding.html" class="btn btn-primary">
-        Create Brand Profile
-      </a>
+    <!-- Section 3: Pending Reviews -->
+    <div class="section-header">
+      <h2>Needs your attention</h2>
     </div>
+    <div id="reviews-section">
+      <div class="table-container skeleton" style="height: 150px;"></div>
+    </div>
+
+    <!-- Section 4: All Clients -->
+    <div class="section-header" style="justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: var(--space-sm);">
+        <h2>Clients</h2>
+      </div>
+      <div class="filter-pills" id="client-filters">
+        <button class="filter-pill" data-status="all">All</button>
+        <button class="filter-pill active" data-status="active">Active</button>
+        <button class="filter-pill" data-status="paused">Paused</button>
+        <button class="filter-pill" data-status="prospect">Prospect</button>
+      </div>
+    </div>
+    <div id="clients-section">
+      <div class="table-container skeleton" style="height: 300px;"></div>
+    </div>
+
+  </div>
+
+  <div id="full-page-error" class="error-state" style="display: none;">
+    <h2>Couldn't load dashboard</h2>
+    <p>Is the backend running? Please start the FastAPI server on port 8000.</p>
+    <button class="btn btn-primary" style="margin-top: 16px;" onclick="window.location.reload()">Retry</button>
   </div>
 
   <script src="js/api.js"></script>
   <script src="js/state.js"></script>
   <script>
+    let allClientsData = [];
+
     document.addEventListener('DOMContentLoaded', async () => {
-      const skeletonGrid = document.getElementById('brands-skeleton');
-      const container = document.getElementById('brands-container');
-      const emptyState = document.getElementById('empty-state');
-
       try {
-        // Fetch brands from API
-        const brands = await API.brands.list();
-        AppStore.setBrands(brands);
+        // Fetch ALL clients to compute overall stats, filter later for the table
+        const clientsPromise = API.agency.getClients();
+        const campaignsPromise = API.campaigns.getActive();
+        
+        // Wait for main core data
+        const [clients, campaigns] = await Promise.all([
+          clientsPromise.catch(e => { throw e; }), // we want this to fail the page
+          campaignsPromise.catch(e => { console.warn(e); return null; }) // tolerant
+        ]);
 
-        // Hide skeleton
-        skeletonGrid.style.display = 'none';
+        allClientsData = clients;
 
-        if (!brands || brands.length === 0) {
-          emptyState.style.display = 'block';
-          return;
-        }
+        // Fetch approval queues in parallel for all clients
+        const queuePromises = clients.map(client => 
+          API.posts.getApprovalQueue(client.brand_id)
+            .catch(e => {
+              console.warn(`Failed to fetch queue for ${client.brand_id}`, e);
+              return { brand_id: client.brand_id, brand_name: client.brand_name, total_pending: 0, by_platform: {} };
+            })
+        );
+        const queues = await Promise.all(queuePromises);
 
-        // Render brands grid
-        container.style.display = 'grid';
-        container.innerHTML = brands.map(brand => {
-          return `
-            <div class="card brand-card" data-id="${brand.id}">
-              <div class="brand-card-top">
-                <span class="industry-tag">${brand.industry}</span>
-                <h3>${escapeHtml(brand.name)}</h3>
-                <div class="location-meta">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                    <circle cx="12" cy="10" r="3"></circle>
-                  </svg>
-                  <span>${escapeHtml(brand.city)}, ${escapeHtml(brand.state)}</span>
-                </div>
-              </div>
-              <div class="brand-card-bottom">
-                <div class="completion-header">
-                  <span>SETUP COMPLETION</span>
-                  <span class="completion-percent">${brand.setup_completion_percent}%</span>
-                </div>
-                <div class="progress-bar-track">
-                  <div class="progress-bar-fill" style="width: ${brand.setup_completion_percent}%"></div>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
+        // Fetch calendars for the current month for all clients to get total posts
+        const currentYear = new Date().getFullYear();
+        const currentMonth = new Date().getMonth() + 1;
+        const calendarPromises = clients.map(client => 
+          API.calendar.getForMonth(client.brand_id, currentYear, currentMonth)
+            .catch(e => null)
+        );
+        const calendars = await Promise.all(calendarPromises);
 
-        // Card click listeners
-        document.querySelectorAll('.brand-card').forEach(card => {
-          card.addEventListener('click', () => {
-            const brandId = card.getAttribute('data-id');
-            const selectedBrand = brands.find(b => b.id === brandId);
-            AppStore.setCurrentBrand(selectedBrand);
-            window.location.href = 'calendar.html';
-          });
-        });
+        renderDashboard(clients, campaigns, queues, calendars);
 
       } catch (err) {
-        skeletonGrid.style.display = 'none';
-        AppStore.showToast('Failed to load brand profiles. Please ensure the backend is running.', 'error');
-        emptyState.style.display = 'block';
-        emptyState.innerHTML = `
-          <h3 style="color: var(--red);">API Connection Refused</h3>
-          <p>Failed to connect to the backend server. Please verify FastAPI is running at <code>http://localhost:8000</code>.</p>
-          <button class="btn btn-primary" onclick="window.location.reload()">Retry Connection</button>
+        console.error("Dashboard init error:", err);
+        document.getElementById('main-content').style.display = 'none';
+        document.getElementById('full-page-error').style.display = 'block';
+      }
+
+      // Filter logic
+      document.querySelectorAll('#client-filters .filter-pill').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          document.querySelectorAll('#client-filters .filter-pill').forEach(b => b.classList.remove('active'));
+          e.target.classList.add('active');
+          renderClientsTable(e.target.getAttribute('data-status'));
+        });
+      });
+    });
+
+    function renderDashboard(clients, campaigns, queues, calendars) {
+      // 1. STATS
+      const activeClientsCount = clients.filter(c => c.client_status === 'active').length;
+      const activeCampaignsCount = campaigns ? campaigns.length : 0;
+      const totalPending = queues.reduce((sum, q) => sum + (q.total_pending || 0), 0);
+      const totalPostsThisMonth = calendars.reduce((sum, cal) => sum + (cal ? cal.total_posts || 0 : 0), 0);
+      
+      const statsHtml = `
+        <div class="card card-sm stat-card">
+          <div class="stat-value">${activeClientsCount}</div>
+          <div class="stat-label">Active clients</div>
+        </div>
+        <div class="card card-sm stat-card">
+          <div class="stat-value">${activeCampaignsCount}</div>
+          <div class="stat-label">Active campaigns</div>
+        </div>
+        <div class="card card-sm stat-card">
+          <div class="stat-value">${totalPending}</div>
+          <div class="stat-label">Pending reviews</div>
+        </div>
+        <div class="card card-sm stat-card">
+          <div class="stat-value">${totalPostsThisMonth}</div>
+          <div class="stat-label">Posts this month</div>
+        </div>
+      `;
+      document.getElementById('stats-section').innerHTML = statsHtml;
+
+      // 2. CAMPAIGNS
+      document.getElementById('active-campaigns-count').textContent = activeCampaignsCount;
+      const campaignsSection = document.getElementById('campaigns-section');
+      if (!campaigns) {
+        campaignsSection.innerHTML = `<div class="inline-error">Failed to load campaigns.</div>`;
+      } else if (campaigns.length === 0) {
+        campaignsSection.innerHTML = `
+          <div class="empty-state">
+            No active campaigns yet. Create a client and campaign to get started.
+          </div>
+        `;
+      } else {
+        campaignsSection.innerHTML = `
+          <div class="campaigns-grid">
+            ${campaigns.map(c => {
+              const typeClass = 'badge-' + c.campaign_type.toLowerCase().replace(/_/g, '-');
+              let daysBadge = '';
+              if (c.days_remaining !== null && c.days_remaining !== undefined) {
+                const daysClass = c.days_remaining <= 7 ? 'badge-amber' : '';
+                daysBadge = '<span class="badge ' + daysClass + '">' + c.days_remaining + ' days left</span>';
+              }
+              const dateRange = c.end_date ? formatDateShort(c.start_date) + ' - ' + formatDateShort(c.end_date) : 'Ongoing';
+              
+              return `
+                <div class="card campaign-card" onclick="openCalendar('${c.brand_id}', '${c.id}')">
+                  <div class="campaign-card-top">
+                    <span class="badge ${typeClass}">${c.campaign_type.replace(/_/g, ' ')}</span>
+                    ${daysBadge}
+                  </div>
+                  <div class="campaign-card-content">
+                    <h4>${escapeHtml(c.name)}</h4>
+                    <div class="campaign-brand">${escapeHtml(c.brand_name)}</div>
+                    <div class="campaign-date-range">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                      ${dateRange}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
         `;
       }
-    });
+
+      // 3. PENDING REVIEWS
+      const reviewsSection = document.getElementById('reviews-section');
+      const pendingQueues = queues.filter(q => q.total_pending > 0).sort((a, b) => b.total_pending - a.total_pending);
+      
+      if (pendingQueues.length === 0) {
+        reviewsSection.innerHTML = `
+          <div class="empty-state-calm">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <span style="font-weight: 500; color: var(--text);">All caught up across every client.</span>
+          </div>
+        `;
+      } else {
+        reviewsSection.innerHTML = `
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Platforms</th>
+                  <th>Status</th>
+                  <th style="width: 100px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${pendingQueues.map(q => {
+                  const clientObj = clients.find(c => c.brand_id === q.brand_id) || {};
+                  const metaText = [clientObj.industry, clientObj.city].filter(Boolean).join(' · ');
+                  const platforms = Object.entries(q.by_platform || {}).map(([plat, count]) => count > 0 ? `<span class="platform-pill">${plat.substring(0,2).toUpperCase()}: ${count}</span>` : null).filter(Boolean);
+                  
+                  return `
+                    <tr>
+                      <td>
+                        <div style="font-weight: 600; color: var(--text);">${escapeHtml(q.brand_name)}</div>
+                        <div class="meta-text">${escapeHtml(metaText)}</div>
+                      </td>
+                      <td>
+                        <div class="platform-pills">
+                          ${platforms.join('')}
+                        </div>
+                      </td>
+                      <td>
+                        <span class="badge badge-amber">${q.total_pending} pending</span>
+                      </td>
+                      <td style="text-align: right;">
+                        <button class="btn btn-secondary btn-sm" onclick="window.location.href='approval.html?brand=${q.brand_id}'">Review &rarr;</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // 4. CLIENTS
+      renderClientsTable('active');
+    }
+
+    function renderClientsTable(statusFilter) {
+      const section = document.getElementById('clients-section');
+      let filtered = allClientsData;
+      
+      if (statusFilter !== 'all') {
+        filtered = allClientsData.filter(c => (c.client_status || 'active').toLowerCase() === statusFilter);
+      }
+
+      if (filtered.length === 0) {
+        section.innerHTML = '<div class="empty-state">No clients match this filter.</div>';
+        return;
+      }
+
+      section.innerHTML = `
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Client name</th>
+                <th>Industry/City</th>
+                <th>Account manager</th>
+                <th>Active campaigns</th>
+                <th>Setup</th>
+                <th style="width: 100px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map(c => {
+                const metaText = [c.industry, c.city].filter(Boolean).join(' · ');
+                const amText = c.account_manager_name || 'Unassigned';
+                const campaignsHtml = c.active_campaigns_count > 0 
+                  ? `<span class="badge">${c.active_campaigns_count}</span>` 
+                  : `<span class="meta-text">No campaigns</span>`;
+                  
+                return `
+                  <tr>
+                    <td>
+                      <div class="client-name-cell" onclick="openCalendar('${c.brand_id}')">${escapeHtml(c.brand_name)}</div>
+                    </td>
+                    <td><div class="meta-text">${escapeHtml(metaText)}</div></td>
+                    <td><div class="meta-text">${escapeHtml(amText)}</div></td>
+                    <td>${campaignsHtml}</td>
+                    <td>
+                      <div class="progress-bar-container" title="${c.setup_completion_percent}% complete">
+                        <div class="progress-bar-fill" style="width: ${c.setup_completion_percent}%;"></div>
+                      </div>
+                    </td>
+                    <td style="text-align: right;">
+                      <button class="btn btn-secondary btn-sm" onclick="openCalendar('${c.brand_id}')">Open &rarr;</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function openCalendar(brandId, campaignId = null) {
+      // Find the brand object from the cached array
+      const brandObj = allClientsData.find(c => c.brand_id === brandId);
+      if (brandObj) {
+        // Create a standard brand object shape that state.js expects
+        const mockBrand = {
+          id: brandObj.brand_id,
+          name: brandObj.brand_name,
+          industry: brandObj.industry,
+          city: brandObj.city,
+          setup_completion_percent: brandObj.setup_completion_percent
+        };
+        AppStore.setCurrentBrand(mockBrand);
+      }
+      
+      let url = 'calendar.html?brand=' + brandId;
+      if (campaignId) url += '&campaign=' + campaignId;
+      window.location.href = url;
+    }
+
+    function formatDateShort(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
 
     function escapeHtml(str) {
       if (!str) return '';
-      return str
+      return String(str)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")

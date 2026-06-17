@@ -297,10 +297,13 @@ document.addEventListener('DOMContentLoaded', () => {
       AppStore.showToast('Brand profile created successfully! Initializing content pillars...', 'success');
       AppStore.setCurrentBrand(response);
       
-      // Delay redirection to allow user to view toast
-      setTimeout(() => {
-        window.location.href = 'calendar.html';
-      }, 1500);
+      // Show success screen
+      document.querySelector('.wizard-actions').style.display = 'none';
+      document.querySelector('.stepper').style.display = 'none';
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`wizard-step-${i}`).classList.remove('active');
+      }
+      document.getElementById('wizard-step-5').classList.add('active');
 
     } catch (err) {
       console.error(err);

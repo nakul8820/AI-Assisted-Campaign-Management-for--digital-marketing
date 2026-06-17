@@ -342,6 +342,25 @@ class PostPanelController {
           AppStore.showToast(`Update failed: ${err.message}`, 'error');
         }
       });
+      
+      // Auto-save on blur for the 3 metadata fields
+      ['edit-content-idea', 'edit-hook-suggestion', 'edit-visual-direction'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('blur', () => {
+            // Only save if the value actually changed
+            const currentIdea = document.getElementById('edit-content-idea').value.trim();
+            const currentHook = document.getElementById('edit-hook-suggestion').value.trim();
+            const currentVisual = document.getElementById('edit-visual-direction').value.trim();
+            
+            if (currentIdea !== (post.content_idea || '') || 
+                currentHook !== (post.hook_suggestion || '') || 
+                currentVisual !== (post.visual_direction || '')) {
+              saveDetailsBtn.click();
+            }
+          });
+        }
+      });
     }
 
     // 2. Language tabs toggler

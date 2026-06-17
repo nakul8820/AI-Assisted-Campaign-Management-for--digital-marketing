@@ -49,6 +49,15 @@ async function request(path, options = {}) {
 }
 
 const API = {
+  // --- AGENCY ---
+  agency: {
+    getClients: (filters = {}) => {
+      const query = new URLSearchParams(filters).toString();
+      return request(`/clients${query ? '?' + query : ''}`);
+    },
+    getAccountManagers: () => request('/account-managers')
+  },
+
   // --- BRANDS ---
   brands: {
     list: () => request('/brands'),
@@ -77,6 +86,8 @@ const API = {
   // --- BRAND KEY DATES ---
   brandKeyDates: {
     get: (brandId) => request(`/brands/${brandId}/key-dates`),
+    // .list() is an alias for .get() — calendar.js uses this signature
+    list: (brandId, month) => request(`/brands/${brandId}/key-dates`),
     create: (brandId, data) => request(`/brands/${brandId}/key-dates`, {
       method: 'POST',
       body: JSON.stringify(data)
@@ -84,15 +95,6 @@ const API = {
     delete: (brandId, dateId) => request(`/brands/${brandId}/key-dates/${dateId}`, {
       method: 'DELETE'
     })
-  },
-
-  // --- FESTIVALS ---
-  festivals: {
-    list: (month) => request(`/festivals?month=${month}`),
-    monthPreview: (year, month, industry, state) => {
-      const query = new URLSearchParams({ industry, state }).toString();
-      return request(`/festivals/month/${year}/${month}?${query}`);
-    }
   },
 
   // --- CALENDARS ---
@@ -131,7 +133,12 @@ const API = {
       method: 'POST',
       body: JSON.stringify(data)
     }),
-    listForBrand: (brandId) => request(`/campaigns/brand/${brandId}`)
+    listForBrand: (brandId) => request(`/campaigns/brand/${brandId}`),
+    getActive: () => request('/campaigns/active'),
+    get: (campaignId) => request(`/campaigns/${campaignId}`),
+    delete: (campaignId) => request(`/campaigns/${campaignId}`, { method: 'DELETE' }),
+    getPostsForCampaign: (brandId, campaignId) =>
+      request(`/posts/${brandId}?campaign_id=${campaignId}`)
   },
 
   // --- CAPTIONS ---
@@ -157,6 +164,17 @@ const API = {
       method: 'POST'
     }),
     getEditHistory: (postId) => request(`/captions/edit-history/${postId}`)
+  },
+
+  // --- FESTIVALS ---
+  festivals: {
+    list: (year, month, industry, state) => {
+      const params = new URLSearchParams();
+      // Pass industry/state only if they are real values (not 'ALL' placeholder)
+      if (industry && industry !== 'ALL') params.append('industry', industry);
+      if (state) params.append('state', state);
+      return request(`/festivals/month/${year}/${month}?${params.toString()}`);
+    }
   },
 
   // --- POSTS (WORKFLOW) ---
