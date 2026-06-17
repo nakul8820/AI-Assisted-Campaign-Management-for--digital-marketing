@@ -22,7 +22,7 @@ from models.calendar import (
 )
 from services.brand_service import BrandService
 from services.festival_service import FestivalService
-from services.ai_provider import get_ai_service
+from services.ai_service import AIService
 from prompts.calendar_prompts import get_calendar_generation_prompt
 
 logger = logging.getLogger(__name__)
@@ -37,7 +37,7 @@ class CalendarService:
             db: The async aiosqlite Connection object.
         """
         self.db = db
-        self.gemini = get_ai_service()
+        self.gemini = AIService()
 
     async def generate_calendar(self, request: CalendarGenerateRequest) -> CalendarResponse:
         """Generate a new monthly content calendar using Gemini.
@@ -55,11 +55,39 @@ class CalendarService:
             HTTPException: 404 if brand not found, 504 on timeout, 400 on generation failure.
         """
         logger.info(
-            "Generating calendar for brand=%s, month=%d, year=%d", 
+            "Generating calendar for campaign=%s, brand=%s, month=%d, year=%d", 
+            request.campaign_id,
             request.brand_id, 
             request.month, 
             request.year
         )
+        
+        # 0. Resolve campaign
+        import json
+        if not request.campaign_id:
+            if not request.brand_id:
+                raise HTTPException(status_code=400, detail="brand_id is required if campaign_id is not provided.")
+            query = "SELECT * FROM campaigns WHERE brand_id = ? AND campaign_type = 'always_on' AND status = 'active' ORDER BY start_date DESC LIMIT 1"
+            async with self.db.execute(query, (request.brand_id,)) as cursor:
+                camp_row = await cursor.fetchone()
+            if not camp_row:
+                raise HTTPException(status_code=400, detail="campaign_id is required, and no active 'always_on' campaign was found for this brand.")
+            campaign = dict(camp_row)
+        else:
+            query = "SELECT * FROM campaigns WHERE id = ?"
+            async with self.db.execute(query, (request.campaign_id,)) as cursor:
+                camp_row = await cursor.fetchone()
+            if not camp_row:
+                raise HTTPException(status_code=404, detail="Campaign not found")
+            campaign = dict(camp_row)
+            if not request.brand_id:
+                request.brand_id = campaign['brand_id']
+            elif request.brand_id != campaign['brand_id']:
+                raise HTTPException(status_code=400, detail="request.brand_id does not match campaign.brand_id")
+                
+        # Parse JSON fields in campaign
+        campaign['goals'] = json.loads(campaign['goals']) if campaign.get('goals') else []
+        campaign['intensity_override'] = json.loads(campaign['intensity_override']) if campaign.get('intensity_override') else {}
         
         # 1. Fetch brand profile
         brand_service = BrandService(self.db)
@@ -84,7 +112,34 @@ class CalendarService:
         total_posts = 0
         platform_counts = {}
         
-        if request.target_dates:
+        # Calculate overlap duration
+        import calendar as pycalendar
+        month_start = date(request.year, request.month, 1)
+        _, days_in_month = pycalendar.monthrange(request.year, request.month)
+        month_end = date(request.year, request.month, days_in_month)
+        
+        c_start = date.fromisoformat(campaign["start_date"])
+        c_end = date.fromisoformat(campaign["end_date"]) if campaign.get("end_date") else None
+        
+        overlap_start = max(month_start, c_start)
+        overlap_end = min(month_end, c_end) if c_end else month_end
+        
+        if overlap_start > overlap_end:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Campaign '{campaign['name']}' is not active during {request.month}/{request.year} (runs {campaign['start_date']} to {campaign['end_date']})."
+            )
+        
+        overlap_days = (overlap_end - overlap_start).days + 1
+        weeks_in_period = overlap_days / 7.0
+        
+        if campaign.get('intensity_override'):
+            # use those values directly as posts-per-period
+            for platform, count in campaign['intensity_override'].items():
+                if count > 0 and platform in request.platforms:
+                    platform_counts[platform] = count
+                    total_posts += count
+        elif request.target_dates:
             # When target_dates are provided, we ignore duration_days
             # and just generate posts for these exact dates.
             total_posts = len(request.target_dates)
@@ -101,8 +156,7 @@ class CalendarService:
                     w_freq = freq.get(platform, 0)
                     
                 if w_freq > 0:
-                    weeks = request.duration_days / 7.0
-                    count = int(w_freq * weeks)
+                    count = int(w_freq * weeks_in_period)
                     if count < 1:
                         count = 1
                     platform_counts[platform] = count
@@ -136,17 +190,53 @@ class CalendarService:
         scored_festivals = await festival_service.get_festivals_for_month(
             year=request.year,
             month=request.month,
-            industry=brand.get("industry", ""),
+            industry="ALL", # Force ALL to bypass industry filter as requested by user
             state=brand.get("city", "") # Use city/state location context
         )
         
-        festivals_list = []
-        if scored_festivals:
-            fest_ids = [f["id"] for f in scored_festivals]
-            festivals_list = await festival_service.get_festival_angles_for_brand(
-                brand_id=request.brand_id,
-                festival_ids=fest_ids
-            )
+        festivals_list = scored_festivals or []
+        
+        # If target dates are selected, only send festivals near those dates
+        if request.target_dates and festivals_list:
+            filtered_festivals = []
+            target_date_objs = []
+            for d_str in request.target_dates:
+                try:
+                    target_date_objs.append(datetime.strptime(d_str, "%Y-%m-%d").date())
+                except ValueError:
+                    pass
+            
+            for f in festivals_list:
+                if f.get("date_type") == "fixed" and f.get("fixed_month") and f.get("fixed_day"):
+                    try:
+                        f_date = date(request.year, f.get("fixed_month"), f.get("fixed_day"))
+                        # Keep if within 3 days of any target date
+                        if any(abs((f_date - td).days) <= 3 for td in target_date_objs):
+                            filtered_festivals.append(f)
+                    except Exception:
+                        pass
+                else:
+                    # Keep lunar festivals just in case
+                    filtered_festivals.append(f)
+            festivals_list = filtered_festivals
+            
+        if festivals_list and campaign['campaign_type'] == 'festival':
+            # Find the closest festival to overlap_start
+            import math
+            closest_fest = None
+            min_diff = float('inf')
+            for f in festivals_list:
+                # We might not have exact parsed dates for lunar easily, but if it has a fixed date:
+                if f.get('date_type') == 'fixed':
+                    try:
+                        f_date = date(request.year, f.get('fixed_month'), f.get('fixed_day'))
+                        diff = abs((f_date - overlap_start).days)
+                        if diff < min_diff:
+                            min_diff = diff
+                            closest_fest = f
+                    except Exception: pass
+            if closest_fest:
+                closest_fest['is_primary_campaign_festival'] = True
             
         # 5. Extract performance data from brand
         perf_data = None
@@ -212,8 +302,8 @@ class CalendarService:
         else:
             calendar_id = str(uuid.uuid4())
             await self.db.execute(
-                "INSERT INTO calendars (id, brand_id, month, year, status, total_posts, generated_at) VALUES (?, ?, ?, ?, 'generating', ?, ?)",
-                (calendar_id, request.brand_id, request.month, request.year, total_posts, None)
+                "INSERT INTO calendars (id, brand_id, month, year, status, total_posts, generated_at, campaign_id) VALUES (?, ?, ?, ?, 'generating', ?, ?, ?)",
+                (calendar_id, request.brand_id, request.month, request.year, total_posts, None, campaign['id'])
             )
         await self.db.commit()
 
@@ -247,7 +337,9 @@ class CalendarService:
             company_key_dates=company_key_dates,
             start_date=start_date,
             duration_days=request.duration_days,
-            target_dates=formatted_target_dates
+            target_dates=formatted_target_dates,
+            campaign=campaign,
+            user_instructions=request.user_instructions
         )
 
         def validate_posts(posts_list: Any) -> List[str]:
@@ -267,11 +359,18 @@ class CalendarService:
                 if p_date:
                     try:
                         dt = datetime.strptime(p_date, "%Y-%m-%d").date()
-                        if dt.month != request.month or dt.year != request.year:
-                            errors.append(
-                                f"Post at index {idx} has date '{p_date}' "
-                                f"which is outside target month {request.month}/{request.year}"
-                            )
+                        if request.target_dates:
+                            if p_date not in request.target_dates:
+                                errors.append(
+                                    f"Post at index {idx} has date '{p_date}' "
+                                    f"which is not in target dates {request.target_dates}"
+                                )
+                        else:
+                            if dt.month != request.month or dt.year != request.year:
+                                errors.append(
+                                    f"Post at index {idx} has date '{p_date}' "
+                                    f"which is outside target month {request.month}/{request.year}"
+                                )
                     except ValueError:
                         errors.append(f"Post at index {idx} has invalid date format '{p_date}' (use YYYY-MM-DD)")
                         
@@ -302,8 +401,11 @@ class CalendarService:
                     f"{prompt}\n\n"
                     f"CRITICAL: Your previous response failed validation with these errors:\n{feedback}\n\n"
                     f"Please regenerate the exact JSON array of {total_posts} posts, fixing these specific errors. "
-                    f"Ensure all dates fall within {request.month}/{request.year}."
                 )
+                if request.target_dates:
+                    retry_prompt += "Ensure all generated dates match your target dates."
+                else:
+                    retry_prompt += f"Ensure all dates fall within {request.month}/{request.year}."
                 raw_posts = await asyncio.wait_for(self.gemini.generate_json_array(retry_prompt, temperature=temp), timeout=40.0)
                 
                 # Check validation again
@@ -386,7 +488,8 @@ class CalendarService:
                 "actual_comments": 0,
                 "actual_shares": 0,
                 "actual_reach": 0,
-                "actual_engagement_rate": 0.0
+                "actual_engagement_rate": 0.0,
+                "campaign_id": campaign['id']
             }
             
             columns = ", ".join(db_post.keys())
@@ -498,7 +601,7 @@ class CalendarService:
         festival_service = FestivalService(self.db)
         scored_festivals = await festival_service.get_festivals_for_month(
             year=calendar.year, month=calendar.month,
-            industry=brand.get("industry", ""), state=brand.get("city", "")
+            industry="ALL", state=brand.get("city", "")
         )
         festivals_list = []
         if scored_festivals:
@@ -551,6 +654,16 @@ class CalendarService:
         if calendar.year == now.year and calendar.month == now.month:
             start_date = now.strftime("%Y-%m-%d")
 
+        campaign = None
+        if getattr(calendar, 'campaign_id', None):
+            query = "SELECT * FROM campaigns WHERE id = ?"
+            async with self.db.execute(query, (calendar.campaign_id,)) as cursor:
+                camp_row = await cursor.fetchone()
+            if camp_row:
+                campaign = dict(camp_row)
+                campaign['goals'] = json.loads(campaign['goals']) if campaign.get('goals') else []
+                campaign['intensity_override'] = json.loads(campaign['intensity_override']) if campaign.get('intensity_override') else {}
+
         prompt = get_calendar_generation_prompt(
             brand=brand, brand_summary=brand_summary,
             month=calendar.month, year=calendar.year,
@@ -559,7 +672,8 @@ class CalendarService:
             monthly_context=monthly_context, company_key_dates=company_key_dates,
             retained_posts=kept_posts,
             start_date=start_date,
-            duration_days=request.duration_days
+            duration_days=request.duration_days,
+            campaign=campaign
         )
 
         # 6. Generate AI missing posts
@@ -605,7 +719,8 @@ class CalendarService:
                 "engagement_score": None, "improvement_tip": None, "status": "draft",
                 "edit_count": 0, "original_caption": None, "user_notes": None,
                 "published_at": None, "actual_likes": 0, "actual_comments": 0, "actual_shares": 0,
-                "actual_reach": 0, "actual_engagement_rate": 0.0
+                "actual_reach": 0, "actual_engagement_rate": 0.0,
+                "campaign_id": getattr(calendar, 'campaign_id', None)
             }
             
             columns = ", ".join(db_post.keys())
@@ -718,7 +833,8 @@ class CalendarService:
                 "actual_comments": 0,
                 "actual_shares": 0,
                 "actual_reach": 0,
-                "actual_engagement_rate": 0.0
+                "actual_engagement_rate": 0.0,
+                "campaign_id": calendar.get("campaign_id")
             }
             columns = ", ".join(db_post.keys())
             placeholders = ", ".join([f":{k}" for k in db_post.keys()])
@@ -747,7 +863,12 @@ class CalendarService:
             HTTPException: 404 if calendar not found.
         """
         logger.info("Fetching calendar details for %s", calendar_id)
-        query = "SELECT * FROM calendars WHERE id = ?"
+        query = """
+            SELECT c.*, camp.name as campaign_name, camp.campaign_type 
+            FROM calendars c
+            LEFT JOIN campaigns camp ON c.campaign_id = camp.id
+            WHERE c.id = ?
+        """
         async with self.db.execute(query, (calendar_id,)) as cursor:
             row = await cursor.fetchone()
             if not row:

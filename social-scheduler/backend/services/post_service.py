@@ -34,7 +34,7 @@ from models.post import (
 )
 from models.calendar import PostResponse
 from services.caption_service import CaptionService
-from services.ai_provider import get_ai_service
+from services.ai_service import AIService
 from prompts.creative_prompts import get_creative_brief_prompt
 import json
 
@@ -230,6 +230,12 @@ class PostService:
             update_fields["caption_primary"] = request.caption_primary
         if request.caption_secondary is not None:
             update_fields["caption_secondary"] = request.caption_secondary
+        if request.content_idea is not None:
+            update_fields["content_idea"] = request.content_idea
+        if request.hook_suggestion is not None:
+            update_fields["hook_suggestion"] = request.hook_suggestion
+        if request.visual_direction is not None:
+            update_fields["visual_direction"] = request.visual_direction
         if request.hashtags_tier1 is not None:
             update_fields["hashtags_tier1"] = to_json(request.hashtags_tier1)
         if request.hashtags_tier2 is not None:
@@ -485,7 +491,7 @@ class PostService:
             user_idea=request.user_idea
         )
         
-        ai = get_ai_service()
+        ai = AIService()
         try:
             brief = await ai.generate_json(prompt)
         except Exception as e:

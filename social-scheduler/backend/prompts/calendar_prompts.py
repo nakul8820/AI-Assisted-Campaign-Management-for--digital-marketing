@@ -6,6 +6,77 @@ import json
 from typing import Optional
 from prompts.brand_prompts import SYSTEM_PERSONA
 
+CAMPAIGN_TYPE_GUIDANCE = {
+  "always_on": """
+This is an ALWAYS-ON content campaign — the brand's 
+ongoing, evergreen social presence. Distribute content 
+pillars evenly. Maintain steady, consistent brand voice. 
+No artificial urgency. Mix educational, entertaining, 
+and community content per the brand's normal pillar 
+rotation.
+""",
+
+  "festival": """
+This is a FESTIVAL CAMPAIGN tied to specific occasions. 
+Posts should build anticipation in the days before the 
+festival, peak ON the festival date with the strongest 
+content, and have 1-2 follow-up posts capturing the 
+afterglow (thank you posts, recap, "how was your 
+celebration" engagement posts). Promotional and 
+offer-driven language is appropriate if the brand has 
+an offer_opportunity for this festival. Increase 
+emotional intensity compared to always-on content.
+""",
+
+  "product_launch": """
+This is a PRODUCT LAUNCH CAMPAIGN. Structure the 
+calendar in three phases across the campaign date 
+range: TEASE (first third — curiosity-driven, 
+no full reveal, "something is coming" energy), 
+LAUNCH (middle — the big reveal day(s) get HIGH 
+priority and the most resources: carousels, reels), 
+SUSTAIN (final third — social proof, testimonials, 
+FAQs, urgency if there's a launch offer ending). 
+Tag each post's content_idea with which phase it 
+belongs to in the idea text itself.
+""",
+
+  "event_promotion": """
+This is an EVENT PROMOTION CAMPAIGN. All posts should 
+build toward the event date with increasing urgency 
+as the date approaches. Early posts: announce and 
+inform (what, when, where, why attend). Mid-campaign: 
+build excitement (speakers, agenda, behind-the-scenes 
+prep). Final 3-5 days: urgency and FOMO (limited 
+seats, last chance, countdown). If the event date is 
+within the campaign's date range, the day of/after 
+should include live-coverage or recap style posts.
+""",
+
+  "brand_awareness": """
+This is a BRAND AWARENESS CAMPAIGN. Focus on 
+storytelling, values, founder/team stories, "why we 
+exist" content, and community impact. Minimise 
+direct promotional CTAs — prioritise shareable, 
+relatable, or emotionally resonant content over sales 
+language. Success here is measured in reach and 
+resonance, not conversions.
+""",
+
+  "custom": """
+This is a CUSTOM CAMPAIGN with goals defined by the 
+agency for this specific client engagement. Follow 
+the campaign goals and tone override below closely — 
+they take precedence over generic industry defaults.
+"""
+}
+
+BUDGET_CONTEXT_GUIDANCE = {
+  "premium": "Tone should feel premium and aspirational — polished language, fewer but higher-quality posts, avoid discount/sale language unless explicitly part of the brand voice.",
+  "high_volume": "Prioritise consistency and reach over polish — more frequent, lighter-touch content is acceptable. Direct, punchy, high-frequency messaging.",
+  "standard": ""
+}
+
 def get_month_name(month: int) -> str:
     """Get the English name of a month from its number.
     
@@ -72,7 +143,9 @@ def get_calendar_generation_prompt(
     retained_posts: Optional[list] = None,
     start_date: str = "",
     duration_days: int = 30,
-    target_dates: Optional[list] = None
+    target_dates: Optional[list] = None,
+    campaign: Optional[dict] = None,
+    user_instructions: Optional[str] = None
 ) -> str:
     """Build the prompt for AI to generate a monthly social media calendar.
     
@@ -118,21 +191,22 @@ def get_calendar_generation_prompt(
             relevance_map = {3: "HIGH", 2: "MEDIUM", 1: "LOW / GENERAL"}
             relevance_level = relevance_map.get(f.get("relevance_score", 1), "LOW")
             
-            # Use defaults if campaign values are not present
-            angle = f.get("recommended_angle", f"Celebrate {f.get('name')}!")
-            hook = f.get("hooks", [""])[0] if f.get("hooks") else ""
             offer = "yes" if f.get("is_shopping_occasion") or f.get("is_gifting_occasion") else "no"
             
             festival_details_list.append(
                 f"- {f.get('name')} ({date_desc}):\n"
                 f"    Brand relevance: {relevance_level}\n"
-                f"    Recommended angle for this brand: {angle}\n"
-                f"    Suggested hook: {hook}\n"
-                f"    Offer opportunity: {offer}"
+                f"    Good for shopping/offers: {offer}"
             )
-        festivals_str = "\n".join(festival_details_list)
+            
+        festivals_str = (
+            "Evaluate the following regional and national festivals against the brand's industry and audience.\n"
+            "You do NOT need to force a post for all of them. Only integrate a festival if it is highly relevant.\n"
+            "If you choose to integrate a festival, organically come up with a creative angle that fits the brand naturally.\n\n"
+            + "\n".join(festival_details_list)
+        )
     else:
-        festivals_str = "No major festivals this month — focus on evergreen content."
+        festivals_str = "No major festivals to consider. Focus on evergreen content."
 
     # Format performance intelligence data
     if performance_data:
@@ -220,6 +294,44 @@ def get_calendar_generation_prompt(
     else:
         company_key_dates_str = ""
 
+    # Format campaign context
+    campaign_context_str = ""
+    if campaign:
+        goals_list = campaign.get("goals") or []
+        goals_str = ", ".join(goals_list)
+        c_start = campaign.get('start_date') or ""
+        c_end = campaign.get('end_date') or 'ongoing'
+        c_type = campaign.get('campaign_type', 'always_on')
+        c_name = campaign.get('name', '')
+        
+        tone_str = ""
+        if campaign.get('tone_override'):
+            tone_str = f"AGENCY-SPECIFIC INSTRUCTION FOR THIS CAMPAIGN:\n{campaign['tone_override']}\nThis instruction takes priority over general brand voice settings where there's a conflict."
+        
+        intensity_str = ""
+        if campaign.get('intensity_override'):
+            override_lines = [f"{plat}: {count} posts this period" for plat, count in campaign['intensity_override'].items()]
+            intensity_str = "POSTING FREQUENCY FOR THIS CAMPAIGN (overrides normal brand defaults):\n" + "\n".join(override_lines)
+            
+        type_guidance = CAMPAIGN_TYPE_GUIDANCE.get(c_type, CAMPAIGN_TYPE_GUIDANCE["always_on"])
+        budget_guidance = BUDGET_CONTEXT_GUIDANCE.get(campaign.get('budget_context', 'standard'), '')
+
+        campaign_context_str = f"""
+CAMPAIGN CONTEXT:
+Campaign name: {c_name}
+Campaign type: {c_type}
+Campaign goals: {goals_str}
+Campaign date range: {c_start} to {c_end}
+
+{type_guidance}
+
+{budget_guidance}
+
+{tone_str}
+
+{intensity_str}
+"""
+
     # Format target dates rules
     if target_dates:
         target_dates_str = f"CRITICAL TARGET DATE RULE: You MUST ONLY generate posts for exactly the following dates: {target_dates}. Each date string includes the day of the week to help you align the content type. Do not generate posts for any other dates."
@@ -228,10 +340,19 @@ def get_calendar_generation_prompt(
         target_dates_str = f"10. CRITICAL DATE RULE: All generated dates MUST be on or after {start_date}. Do NOT schedule any posts in the past."
         duration_rule_str = f"11. DURATION RULE: Spread the posts across the next {duration_days} days starting from {start_date}."
 
+    # Format user instructions
+    user_instructions_str = ""
+    if user_instructions:
+        user_instructions_str = f"USER'S SPECIFIC INSTRUCTIONS:\n{user_instructions}\nCRITICAL: You MUST incorporate these specific instructions and topics into the generated posts."
+
     return f"""{SYSTEM_PERSONA}
 
 BRAND CONTEXT:
 {brand_summary}
+
+{campaign_context_str}
+
+{user_instructions_str}
 
 ADDITIONAL BRAND DETAILS:
 Industry: {brand.get('industry', '')}
@@ -269,7 +390,7 @@ CALENDAR RULES — follow these strictly:
 2. Never schedule two posts for the same platform on the same day
 3. High priority posts (festivals, product angles) go on Tuesday, Wednesday, or Thursday
 4. Vary post types — never the same type back to back on the same platform
-5. If a festival is marked HIGH relevance, schedule a post on that exact date
+5. Consider creating posts for HIGH relevance festivals, but don't force it if it exceeds post limits
 6. Leave at least 1-2 days per week with no posts to prevent audience fatigue
 7. Reels and carousels are high-effort — maximum 2 per week per platform
 8. Story posts work best Thursday-Sunday

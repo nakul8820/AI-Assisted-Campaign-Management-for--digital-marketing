@@ -19,7 +19,7 @@ from models.caption import (
 )
 from routers.brands import verify_api_key
 from services.caption_service import CaptionService
-from services.gemini import QuotaExhaustedError
+from services.ai_service import AIQuotaExhaustedError
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ async def generate_caption(
     service = CaptionService(db)
     try:
         return await service.generate_caption(payload)
-    except QuotaExhaustedError as e:
+    except AIQuotaExhaustedError as e:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"AI quota exhausted: {str(e)}"
@@ -64,7 +64,7 @@ async def refine_caption(
     service = CaptionService(db)
     try:
         return await service.refine_caption(payload, background_tasks)
-    except QuotaExhaustedError as e:
+    except AIQuotaExhaustedError as e:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"AI quota exhausted: {str(e)}"
@@ -84,7 +84,7 @@ async def batch_generate_captions(
     service = CaptionService(db)
     try:
         return await service.batch_generate_captions(payload)
-    except QuotaExhaustedError as e:
+    except AIQuotaExhaustedError as e:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"AI quota exhausted: {str(e)}"

@@ -23,7 +23,7 @@ from models.caption import (
     EngagementScore
 )
 from services.brand_service import BrandService
-from services.ai_provider import get_ai_service
+from services.ai_service import AIService
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ class CaptionService:
             db: The async aiosqlite Connection object.
         """
         self.db = db
-        self.gemini = get_ai_service()
+        self.gemini = AIService()
 
     def _validate_caption_json(self, res: Any) -> List[str]:
         """Validate that all required fields are present in the Gemini JSON.
@@ -679,7 +679,7 @@ async def _run_analyse_edit_patterns_bg(brand_id: str) -> None:
     logger.info("[BG] Starting edit pattern analysis for brand %s", brand_id)
     try:
         service = CaptionService.__new__(CaptionService)
-        service.gemini = get_ai_service()
+        service.gemini = AIService()
         service.db = None  # Not used — analyse_edit_patterns opens its own
         await service.analyse_edit_patterns(brand_id, db=None)
         logger.info("[BG] Edit pattern analysis complete for brand %s", brand_id)

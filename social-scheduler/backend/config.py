@@ -22,7 +22,7 @@ class Settings:
         """Initialize and validate settings from environment variables."""
 
         # ── AI Provider selection ────────────────────────────────────────────
-        self.AI_PROVIDER: str = os.getenv("AI_PROVIDER", "gemini").lower()
+        self.AI_PROVIDER: str = os.getenv("AI_PROVIDER", "groq").lower()
         if self.AI_PROVIDER not in _VALID_PROVIDERS:
             raise ValueError(
                 f"AI_PROVIDER='{self.AI_PROVIDER}' is not valid. "

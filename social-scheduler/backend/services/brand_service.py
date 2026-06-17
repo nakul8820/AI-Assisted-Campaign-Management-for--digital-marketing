@@ -14,7 +14,7 @@ from config import settings
 from database import to_json, from_json, JSON_FIELDS
 from models.brand import BrandCreate, BrandUpdate, BrandResponse
 from models.key_date import BrandKeyDateCreate, BrandKeyDateResponse
-from services.ai_provider import get_ai_service
+from services.ai_service import AIService
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ class BrandService:
             db: The async aiosqlite Connection object.
         """
         self.db = db
-        self.gemini = get_ai_service()
+        self.gemini = AIService()
 
     def calculate_setup_completion(self, brand: dict) -> int:
         """Calculate the percentage of optional profile setup fields completed.

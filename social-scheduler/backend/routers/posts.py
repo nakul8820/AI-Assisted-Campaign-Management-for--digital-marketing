@@ -62,11 +62,16 @@ async def get_posts(
     platform: Optional[str] = Query(None, description="Filter posts by social platform name"),
     month: Optional[int] = Query(None, description="Filter posts by scheduled month"),
     year: Optional[int] = Query(None, description="Filter posts by scheduled year"),
+    campaign_id: Optional[str] = Query(None, description="Filter posts by campaign ID"),
     db: aiosqlite.Connection = Depends(get_db)
 ) -> List[PostResponse]:
-    """Retrieve all posts for a brand with optional status, platform, and date filters."""
+    """Retrieve all posts for a brand with optional status, platform, date, and campaign filters."""
     service = PostService(db)
-    return await service.get_posts(brand_id, status, platform, month, year)
+    posts = await service.get_posts(brand_id, status, platform, month, year)
+    # Filter by campaign_id in Python (avoids touching DB layer)
+    if campaign_id:
+        posts = [p for p in posts if getattr(p, 'campaign_id', None) == campaign_id]
+    return posts
 
 @router.post("/{post_id}/approve", response_model=PostResponse, summary="Approve a post")
 async def approve_post(

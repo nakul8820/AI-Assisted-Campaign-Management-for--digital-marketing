@@ -69,7 +69,7 @@ app.include_router(festivals_router)
 app.include_router(calendar_router)
 app.include_router(captions_router)
 app.include_router(posts_router)
-app.include_router(campaigns_router, prefix="/campaigns", tags=["campaigns"])
+app.include_router(campaigns_router, tags=["campaigns"])
 app.include_router(brand_context_router)
 app.include_router(brand_key_dates_router)
 

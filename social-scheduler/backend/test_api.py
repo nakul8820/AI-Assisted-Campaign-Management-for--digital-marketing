@@ -18,9 +18,38 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import settings
 from database import to_json, from_json, init_db, get_db_path
 from models.brand import BrandCreate, BrandUpdate, BrandResponse
-from services.gemini import GeminiService
+from services.ai_service import AIService
 from services.brand_service import BrandService
 from main import app
+
+class TestAIServiceProvider(unittest.IsolatedAsyncioTestCase):
+    @patch("services.ai_service.settings")
+    @patch("google.genai.Client")
+    @patch("groq.AsyncGroq")
+    def test_provider_initialization_gemini(self, mock_groq, mock_genai, mock_settings):
+        mock_settings.AI_PROVIDER = "gemini"
+        mock_settings.GEMINI_API_KEY = "test_key"
+        mock_settings.GEMINI_MODEL = "gemini-model"
+        
+        service = AIService()
+        self.assertEqual(service.provider, "gemini")
+        self.assertEqual(service.model_name, "gemini-model")
+        mock_genai.assert_called_once_with(api_key="test_key")
+        mock_groq.assert_not_called()
+
+    @patch("services.ai_service.settings")
+    @patch("google.genai.Client")
+    @patch("groq.AsyncGroq")
+    def test_provider_initialization_groq(self, mock_groq, mock_genai, mock_settings):
+        mock_settings.AI_PROVIDER = "groq"
+        mock_settings.GROQ_API_KEY = "test_key"
+        mock_settings.GROQ_MODEL = "groq-model"
+        
+        service = AIService()
+        self.assertEqual(service.provider, "groq")
+        self.assertEqual(service.model_name, "groq-model")
+        mock_groq.assert_called_once_with(api_key="test_key")
+        mock_genai.assert_not_called()
 
 class TestDatabaseHelpers(unittest.TestCase):
     """Test standard database JSON serialization and deserialization helpers."""
@@ -93,8 +122,8 @@ class TestAsyncServices(unittest.IsolatedAsyncioTestCase):
         if os.path.exists(path):
             os.remove(path)
 
-    @patch("services.gemini.GeminiService.generate")
-    @patch("services.gemini.GeminiService.generate_json")
+    @patch("services.ai_service.AIService.generate")
+    @patch("services.ai_service.AIService.generate_json")
     async def test_create_brand_with_pillars(self, mock_gen_json, mock_gen):
         # Stub Gemini summary generation
         mock_gen.return_value = "This brand is a premium shoe seller. Their audience is young urban runners."
@@ -123,8 +152,8 @@ class TestAsyncServices(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(fetched.name, "Urban Runners")
         self.assertEqual(fetched.setup_completion_percent, 20)
 
-    @patch("services.gemini.GeminiService.generate")
-    @patch("services.gemini.GeminiService.generate_json")
+    @patch("services.ai_service.AIService.generate")
+    @patch("services.ai_service.AIService.generate_json")
     async def test_create_brand_no_pillars_populates_defaults(self, mock_gen_json, mock_gen):
         # Stub templates from Gemini
         mock_template = {
@@ -165,7 +194,7 @@ class TestAsyncServices(unittest.IsolatedAsyncioTestCase):
         # posting_frequency (yes) -> 3/10 = 30%
         self.assertEqual(brand.setup_completion_percent, 30)
 
-    @patch("services.gemini.GeminiService.generate")
+    @patch("services.ai_service.AIService.generate")
     async def test_update_brand_trigger_summary_regeneration(self, mock_gen):
         mock_gen.return_value = "Updated summary briefing."
         
@@ -186,7 +215,7 @@ class TestAsyncServices(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(updated_brand.brand_summary, "Updated summary briefing.")
         mock_gen.assert_called_once()
 
-    @patch("services.gemini.GeminiService.generate")
+    @patch("services.ai_service.AIService.generate")
     async def test_update_brand_no_regeneration_on_non_defining_fields(self, mock_gen):
         # Insert a raw brand
         brand_id = "test-uuid-2"
@@ -387,7 +416,7 @@ class TestCalendarService(unittest.IsolatedAsyncioTestCase):
             except PermissionError:
                 pass
 
-    @patch("services.gemini.GeminiService.generate_json")
+    @patch("services.ai_service.AIService.generate_json")
     async def test_generate_calendar_success(self, mock_gen_json):
         # Insert a dummy brand
         brand_id = "brand-uuid-1"
@@ -395,6 +424,13 @@ class TestCalendarService(unittest.IsolatedAsyncioTestCase):
         await self.db.execute(
             "INSERT INTO brands (id, name, industry, city, state, posting_frequency, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (brand_id, "Retailer", "Retail", "Mumbai", "Maharashtra", '{"Instagram": 3}', now, now)
+        )
+        
+        # Insert a default campaign for it
+        campaign_id = "camp-uuid-1"
+        await self.db.execute(
+            "INSERT INTO campaigns (id, brand_id, name, campaign_type, goals, start_date, end_date, status, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (campaign_id, brand_id, "Always On Test", "always_on", '["awareness"]', now[:10], None, "active", "admin", now, now)
         )
         await self.db.commit()
         
@@ -578,7 +614,7 @@ class TestCaptionServiceAndRouter(unittest.IsolatedAsyncioTestCase):
             except PermissionError:
                 pass
 
-    @patch("services.gemini.GeminiService.generate_json")
+    @patch("services.ai_service.AIService.generate_json")
     async def test_generate_caption_success(self, mock_gen_json):
         mock_gen_json.return_value = {
             "caption_primary": "This is our primary caption text.",
@@ -614,7 +650,7 @@ class TestCaptionServiceAndRouter(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(row["caption_primary"], "This is our primary caption text.")
             self.assertEqual(row["cta"], "Visit us today!")
 
-    @patch("services.gemini.GeminiService.generate_json")
+    @patch("services.ai_service.AIService.generate_json")
     async def test_refine_caption_and_background_analysis(self, mock_gen_json):
         # Setup initial caption in post
         await self.db.execute(
@@ -665,7 +701,7 @@ class TestCaptionServiceAndRouter(unittest.IsolatedAsyncioTestCase):
             row = await cursor.fetchone()
             self.assertEqual(row["edit_count"], 1)
 
-    @patch("services.gemini.GeminiService.generate_json")
+    @patch("services.ai_service.AIService.generate_json")
     async def test_batch_generate_captions(self, mock_gen_json):
         mock_gen_json.return_value = [
             {
@@ -692,7 +728,7 @@ class TestCaptionServiceAndRouter(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(res.results), 1)
         self.assertEqual(res.results[0].caption_primary, "Batch generated primary caption.")
 
-    @patch("services.gemini.GeminiService.generate")
+    @patch("services.ai_service.AIService.generate")
     async def test_analyse_edit_patterns_with_data(self, mock_gen):
         mock_gen.return_value = "Always write under 100 characters. Never say 'stunning'."
         
@@ -913,6 +949,272 @@ class TestPostsWorkflow(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["success_count"], 1)
         self.assertEqual(response.json()["failed_count"], 0)
+
+class TestCampaignManagement(unittest.IsolatedAsyncioTestCase):
+    """Test Campaign Management and Agency Pivot Features."""
+    
+    async def asyncSetUp(self):
+        os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test_campaigns_api.db"
+        settings.DATABASE_URL = "sqlite+aiosqlite:///./test_campaigns_api.db"
+        await init_db()
+        self.db = await aiosqlite.connect(get_db_path())
+        self.db.row_factory = aiosqlite.Row
+        from fastapi.testclient import TestClient
+        self.client = TestClient(app)
+        
+    async def asyncTearDown(self):
+        await self.db.close()
+        path = get_db_path()
+        if os.path.exists(path):
+            try:
+                os.remove(path)
+            except PermissionError:
+                pass
+
+    @patch("services.ai_service.AIService.generate")
+    def test_create_account_manager(self, mock_gen):
+        mock_gen.return_value = "summary"
+        headers = {"X-API-Key": "poc-key-2024"}
+        payload = {"name": "Alice Agency", "email": "alice@agency.local", "role": "account_manager"}
+        response = self.client.post("/account-managers", json=payload, headers=headers)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["name"], "Alice Agency")
+
+    @patch("services.ai_service.AIService.generate_json")
+    @patch("services.ai_service.AIService.generate")
+    def test_client_meta_lifecycle(self, mock_gen, mock_gen_json):
+        mock_gen.return_value = "summary"
+        mock_gen_json.return_value = {"recommended_pillars": []}
+        headers = {"X-API-Key": "poc-key-2024"}
+        
+        # Create brand
+        brand_payload = {
+            "name": "Test Brand CM", 
+            "industry": "Retail", 
+            "city": "Pune", 
+            "state": "MH"
+        }
+        res = self.client.post("/brands", json=brand_payload, headers=headers)
+        self.assertEqual(res.status_code, 201)
+        brand_id = res.json()["id"]
+
+        # POST /clients/{brand_id}/meta
+        meta_payload = {"client_approval_required": False, "retainer_type": "project_based"}
+        res = self.client.post(f"/clients/{brand_id}/meta", json=meta_payload, headers=headers)
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(res.json()["client_approval_required"])
+
+        # GET /clients
+        res = self.client.get("/clients", headers=headers)
+        self.assertEqual(res.status_code, 200)
+        clients = res.json()
+        self.assertTrue(len(clients) > 0)
+        my_client = next(c for c in clients if c["brand_id"] == brand_id)
+        self.assertEqual(my_client["client_status"], "active")
+
+    @patch("services.ai_service.AIService.generate_json")
+    @patch("services.ai_service.AIService.generate")
+    def test_campaign_lifecycle(self, mock_gen, mock_gen_json):
+        mock_gen.return_value = "summary"
+        mock_gen_json.return_value = {"recommended_pillars": []}
+        headers = {"X-API-Key": "poc-key-2024"}
+        
+        # Create brand
+        res = self.client.post("/brands", json={
+            "name": "C Brand", 
+            "industry": "A", 
+            "city": "B", 
+            "state": "C"
+        }, headers=headers)
+        self.assertEqual(res.status_code, 201)
+        brand_id = res.json()["id"]
+
+        # Create campaign
+        camp_payload = {
+            "brand_id": brand_id,
+            "name": "Summer Blast",
+            "campaign_type": "always_on",
+            "start_date": "2026-06-01",
+            "end_date": "2026-08-31",
+            "goals": ["awareness"]
+        }
+        res = self.client.post("/campaigns", json=camp_payload, headers=headers)
+        self.assertEqual(res.status_code, 201)
+        camp_id = res.json()["id"]
+        
+        # GET /campaigns/active
+        res = self.client.get("/campaigns/active", headers=headers)
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(any(c["id"] == camp_id for c in res.json()))
+        
+        # GET /campaigns/client/{brand_id}
+        res = self.client.get(f"/campaigns/client/{brand_id}", headers=headers)
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(any(c["id"] == camp_id for c in res.json()))
+
+class TestCampaignAwareCalendar(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test_campaign_cal.db"
+        settings.DATABASE_URL = "sqlite+aiosqlite:///./test_campaign_cal.db"
+        await init_db()
+        self.db = await aiosqlite.connect(get_db_path())
+        self.db.row_factory = aiosqlite.Row
+        from fastapi.testclient import TestClient
+        self.client = TestClient(app)
+        
+    async def asyncTearDown(self):
+        await self.db.close()
+        path = get_db_path()
+        if os.path.exists(path):
+            try:
+                os.remove(path)
+            except PermissionError:
+                pass
+
+    @patch("services.ai_service.AIService.generate_json_array")
+    @patch("services.ai_service.AIService.generate_json")
+    @patch("services.ai_service.AIService.generate")
+    def test_campaign_aware_generation(self, mock_gen, mock_gen_json, mock_gen_array):
+        mock_gen.return_value = "summary"
+        mock_gen_json.return_value = {"recommended_pillars": []}
+        
+        # Valid JSON array response for posts
+        mock_gen_array.return_value = [
+            {
+                "date": "2026-06-15",
+                "day_of_week": "Monday",
+                "platform": "Instagram",
+                "post_type": "static",
+                "content_pillar": "Community",
+                "content_idea": "Test idea",
+                "hook_suggestion": "Test hook",
+                "visual_direction": "Test visual",
+                "occasion_tie_in": None,
+                "priority": "medium",
+                "estimated_engagement": "medium",
+                "suggested_posting_time": "09:00"
+            }
+        ]
+        
+        headers = {"X-API-Key": "poc-key-2024"}
+        
+        # 1. Create Brand
+        res = self.client.post("/brands", json={
+            "name": "CC Test", 
+            "industry": "Agency", 
+            "city": "Ahmedabad", 
+            "state": "Gujarat",
+            "posting_frequency": {"Instagram": 3}
+        }, headers=headers)
+        self.assertEqual(res.status_code, 201)
+        brand_id = res.json()["id"]
+
+        # 2. Create always_on campaign
+        camp_payload = {
+            "brand_id": brand_id,
+            "name": "CC Always On",
+            "campaign_type": "always_on",
+            "start_date": "2026-06-01"
+        }
+        res = self.client.post("/campaigns", json=camp_payload, headers=headers)
+        self.assertEqual(res.status_code, 201)
+        always_on_id = res.json()["id"]
+        
+        # Generate calendar
+        cal_payload = {"brand_id": brand_id, "month": 6, "year": 2026}
+        res = self.client.post("/calendar/generate", json=cal_payload, headers=headers)
+        self.assertEqual(res.status_code, 201)
+        cal_data = res.json()
+        self.assertEqual(cal_data["campaign_id"], always_on_id)
+        self.assertEqual(cal_data["campaign_type"], "always_on")
+        self.assertEqual(cal_data["campaign_name"], "CC Always On")
+        
+        # Test GET /calendar/campaign/{campaign_id}
+        res = self.client.get(f"/calendar/campaign/{always_on_id}", headers=headers)
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(len(res.json()) > 0)
+        self.assertEqual(res.json()[0]["id"], cal_data["id"])
+
+        # 3. Create festival campaign with intensity override
+        fest_payload = {
+            "brand_id": brand_id,
+            "name": "Diwali Push",
+            "campaign_type": "festival",
+            "start_date": "2026-10-20",
+            "end_date": "2026-10-30",
+            "intensity_override": {"Instagram": 10, "LinkedIn": 5}
+        }
+        res = self.client.post("/campaigns", json=fest_payload, headers=headers)
+        self.assertEqual(res.status_code, 201)
+        fest_id = res.json()["id"]
+        
+        # Mock array so validation passes for generated posts
+        mock_gen_array.return_value = [
+            {
+                "date": "2026-10-25",
+                "day_of_week": "Sunday",
+                "platform": "Instagram",
+                "post_type": "carousel",
+                "content_pillar": "Community",
+                "content_idea": "Diwali post",
+                "hook_suggestion": "Happy Diwali",
+                "visual_direction": "Lights",
+                "occasion_tie_in": "Diwali",
+                "priority": "high",
+                "estimated_engagement": "high",
+                "suggested_posting_time": "18:00"
+            }
+        ] * 15 # 10 + 5 posts
+
+        res = self.client.post("/calendar/generate", json={"campaign_id": fest_id, "month": 10, "year": 2026}, headers=headers)
+        self.assertEqual(res.status_code, 201)
+        fest_cal = res.json()
+        self.assertEqual(fest_cal["total_posts"], 15)
+        
+        # Inspect prompt for festival guidance
+        call_args = mock_gen_array.call_args[0][0]
+        self.assertIn("FESTIVAL CAMPAIGN tied to specific occasions", call_args)
+
+        # 4. Create product_launch campaign
+        launch_payload = {
+            "brand_id": brand_id,
+            "name": "New App Launch",
+            "campaign_type": "product_launch",
+            "start_date": "2026-11-01",
+            "end_date": "2026-11-30"
+        }
+        res = self.client.post("/campaigns", json=launch_payload, headers=headers)
+        self.assertEqual(res.status_code, 201)
+        launch_id = res.json()["id"]
+        
+        # Mock valid array again to avoid ValueError on empty response
+        mock_gen_array.return_value = [
+            {
+                "date": "2026-11-15",
+                "day_of_week": "Sunday",
+                "platform": "Instagram",
+                "post_type": "static",
+                "content_pillar": "Community",
+                "content_idea": "App launch",
+                "hook_suggestion": "Get the app",
+                "visual_direction": "App screenshot",
+                "occasion_tie_in": None,
+                "priority": "high",
+                "estimated_engagement": "high",
+                "suggested_posting_time": "12:00"
+            }
+        ] * 12 # some number
+        
+        res = self.client.post("/calendar/generate", json={"campaign_id": launch_id, "month": 11, "year": 2026}, headers=headers)
+        self.assertEqual(res.status_code, 201)
+        
+        call_args = mock_gen_array.call_args[0][0]
+        self.assertIn("TEASE (first third", call_args)
+        
+        # 5. Out of bounds date range test
+        res = self.client.post("/calendar/generate", json={"campaign_id": launch_id, "month": 12, "year": 2026}, headers=headers)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("is not active during", res.json()["detail"])
 
 if __name__ == "__main__":
     unittest.main()

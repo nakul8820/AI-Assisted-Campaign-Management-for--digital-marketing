@@ -19,7 +19,7 @@ load_dotenv()
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from services.gemini import GeminiService
+from services.ai_service import AIService
 from prompts.brand_prompts import get_brand_summary_prompt, get_industry_template_prompt
 
 async def run_integration_tests():
@@ -27,7 +27,7 @@ async def run_integration_tests():
     
     # Instantiate service
     try:
-        service = GeminiService()
+        service = AIService()
     except Exception as e:
         logger.error("Failed to initialize Gemini service. Is GEMINI_API_KEY set? Error: %s", str(e))
         return

@@ -12,7 +12,7 @@ from fastapi import HTTPException
 
 from database import get_db_path, from_json
 from models.festival import FestivalResponse, FestivalWithAngle
-from services.ai_provider import get_ai_service
+from services.ai_service import AIService
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ class FestivalService:
             db: The async aiosqlite Connection object.
         """
         self.db = db
-        self.gemini = get_ai_service()
+        self.gemini = AIService()
 
     async def get_festivals_for_month(
         self, year: int, month: int, industry: str, state: str
@@ -94,11 +94,13 @@ class FestivalService:
             # 1 = industry in industries_low (or 'ALL' is in industries_low) or is_national
             # 0 = no match (exclude)
             score = 0
-            if "all" in high_list or industry_norm in high_list:
+            if industry_norm == "all":
+                score = 3
+            elif "all" in high_list or industry_norm in high_list:
                 score = 3
             elif "all" in med_list or industry_norm in med_list:
                 score = 2
-            elif "all" in low_list or industry_norm in low_list:
+            elif "all" in low_list or industry_norm in low_list or f.get("is_national") == 1:
                 score = 1
             elif f.get("is_national") == 1:
                 score = 1
@@ -114,7 +116,7 @@ class FestivalService:
         scored_festivals.sort(
             key=lambda x: (
                 x["relevance_score"],
-                1 if x.get("fixed_month") == month else 0,
+                1 if str(x.get("fixed_month")) == str(month) else 0,
                 x.get("is_national", 0)
             ),
             reverse=True

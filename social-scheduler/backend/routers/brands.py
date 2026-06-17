@@ -20,7 +20,7 @@ from models.brand import (
 )
 from models.key_date import BrandKeyDateCreate, BrandKeyDateResponse
 from services.brand_service import BrandService
-from services.ai_provider import get_ai_service
+from services.ai_service import AIService
 from prompts.brand_prompts import get_description_generation_prompt
 
 logger = logging.getLogger(__name__)
@@ -85,7 +85,7 @@ async def get_brand(
 @router.post("/generate-description", response_model=DescriptionGenerateResponse)
 async def generate_description(request: DescriptionGenerateRequest):
     """Generate a concise description based on brand identity."""
-    ai = get_ai_service()
+    ai = AIService()
     prompt = get_description_generation_prompt(request.name, request.industry, request.city, request.state)
     try:
         response_text = await ai.generate_text(prompt, max_tokens=150)

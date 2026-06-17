@@ -129,6 +129,55 @@ async def list_brand_calendars(
         summaries.append(CalendarSummary(**d))
     return summaries
 
+@router.get(
+    "/campaign/{campaign_id}",
+    response_model=List[CalendarResponse],
+    summary="List full calendars for a campaign"
+)
+async def list_campaign_calendars(
+    campaign_id: str,
+    db: aiosqlite.Connection = Depends(get_db)
+) -> List[CalendarResponse]:
+    """Retrieve a list of all monthly calendars generated for a specific campaign, ordered newest first."""
+    query = """
+        SELECT id 
+        FROM calendars 
+        WHERE campaign_id = ? 
+        ORDER BY year ASC, month ASC
+    """
+    async with db.execute(query, (campaign_id,)) as cursor:
+        rows = await cursor.fetchall()
+        
+    service = CalendarService(db)
+    calendars = []
+    for row in rows:
+        calendars.append(await service.get_calendar(row["id"]))
+    return calendars
+
+@router.get(
+    "/campaign/{campaign_id}/{year}/{month}",
+    response_model=CalendarResponse,
+    summary="Get calendar for a campaign, year, and month"
+)
+async def get_campaign_calendar_month(
+    campaign_id: str,
+    year: int,
+    month: int,
+    db: aiosqlite.Connection = Depends(get_db)
+) -> CalendarResponse:
+    """Retrieve the monthly calendar configuration for a campaign."""
+    query = "SELECT id FROM calendars WHERE campaign_id = ? AND year = ? AND month = ?"
+    async with db.execute(query, (campaign_id, year, month)) as cursor:
+        row = await cursor.fetchone()
+    if not row:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Calendar not found for this campaign, month, and year"
+        )
+        
+    service = CalendarService(db)
+    return await service.get_calendar(row["id"])
+
 @router.delete(
     "/{calendar_id}",
     status_code=status.HTTP_204_NO_CONTENT,

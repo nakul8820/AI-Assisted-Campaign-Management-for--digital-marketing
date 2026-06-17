@@ -83,6 +83,18 @@ def get_db_path() -> str:
         return url.replace("sqlite:///", "", 1)
     return url
 
+async def migrate_calendars_table(db: aiosqlite.Connection) -> None:
+    """Add campaign_id to calendars table if it doesn't exist."""
+    async with db.execute("PRAGMA table_info(calendars)") as cursor:
+        columns = await cursor.fetchall()
+        # PRAGMA table_info returns tuples: (cid, name, type, notnull, dflt_value, pk)
+        column_names = [col[1] for col in columns]
+        
+    if "campaign_id" not in column_names:
+        logger.info("Adding campaign_id column to calendars table.")
+        await db.execute("ALTER TABLE calendars ADD COLUMN campaign_id TEXT REFERENCES campaigns(id)")
+        await db.commit()
+
 async def init_db() -> None:
     """Initialize the database by creating all required tables."""
     db_path = get_db_path()
@@ -99,6 +111,7 @@ async def init_db() -> None:
                 state TEXT NOT NULL,
                 website TEXT,
                 size TEXT,
+                description TEXT,
                 tagline TEXT,
                 audience_age_range TEXT,
                 audience_gender_skew TEXT,
@@ -335,7 +348,66 @@ async def init_db() -> None:
             )
         """)
 
+        # Create account_managers table
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS account_managers (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                email TEXT,
+                role TEXT DEFAULT 'account_manager',
+                is_active INTEGER DEFAULT 1,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        # Create client_meta table
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS client_meta (
+                brand_id TEXT PRIMARY KEY,
+                client_status TEXT DEFAULT 'active',
+                account_manager_id TEXT,
+                contract_start_date DATE,
+                contract_end_date DATE,
+                retainer_type TEXT DEFAULT 'always_on',
+                primary_contact_name TEXT,
+                primary_contact_email TEXT,
+                primary_contact_phone TEXT,
+                client_approval_required INTEGER DEFAULT 1,
+                internal_notes TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (brand_id) REFERENCES brands(id),
+                FOREIGN KEY (account_manager_id) REFERENCES account_managers(id)
+            )
+        """)
+
+        # Create campaigns table
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS campaigns (
+                id TEXT PRIMARY KEY,
+                brand_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                campaign_type TEXT NOT NULL,
+                goals TEXT,
+                start_date DATE NOT NULL,
+                end_date DATE,
+                status TEXT DEFAULT 'active',
+                intensity_override TEXT,
+                tone_override TEXT,
+                budget_context TEXT,
+                client_approval_required INTEGER,
+                created_by TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (brand_id) REFERENCES brands(id),
+                FOREIGN KEY (created_by) REFERENCES account_managers(id)
+            )
+        """)
+
         await db.commit()
+        
+        await migrate_calendars_table(db)
+
         logger.info("Database initialized successfully.")
 
 

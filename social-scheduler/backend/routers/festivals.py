@@ -37,8 +37,8 @@ class BrandAnglesRequest(BaseModel):
 async def get_month_festivals(
     year: int,
     month: int,
-    industry: str = Query(..., description="The industry of the brand"),
-    state: str = Query(..., description="The state location of the brand"),
+    industry: str = Query(default="", description="The industry of the brand (optional)"),
+    state: str = Query(default="", description="The state location of the brand (optional)"),
     db: aiosqlite.Connection = Depends(get_db)
 ) -> MonthFestivalsResponse:
     """Retrieve all active regional and national festivals for a month, ranked by relevance scoring."""

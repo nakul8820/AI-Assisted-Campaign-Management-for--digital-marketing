@@ -20,6 +20,9 @@ class PostEditRequest(BaseModel):
     """Payload to edit post parameters."""
     caption_primary: Optional[str] = None
     caption_secondary: Optional[str] = None
+    content_idea: Optional[str] = None
+    hook_suggestion: Optional[str] = None
+    visual_direction: Optional[str] = None
     hashtags_tier1: Optional[List[str]] = None
     hashtags_tier2: Optional[List[str]] = None
     hashtags_tier3: Optional[List[str]] = None

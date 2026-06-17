@@ -29,7 +29,8 @@ class RegenerateCalendarRequest(BaseModel):
 
 class CalendarGenerateRequest(BaseModel):
     """Payload to request the generation of a new monthly social media calendar."""
-    brand_id: str = Field(..., description="The UUID of the brand")
+    campaign_id: Optional[str] = Field(default=None, description="The UUID of the campaign to generate for")
+    brand_id: Optional[str] = Field(default=None, description="The UUID of the brand (can be derived from campaign)")
     month: int = Field(..., ge=1, le=12, description="The calendar month (1-12)")
     year: int = Field(..., description="The calendar year")
     platforms: List[str] = Field(
@@ -52,6 +53,10 @@ class CalendarGenerateRequest(BaseModel):
     target_dates: Optional[List[str]] = Field(
         default=None,
         description="Optional specific dates to exclusively generate posts for (e.g., ['2026-06-15', '2026-06-18'])"
+    )
+    user_instructions: Optional[str] = Field(
+        default=None,
+        description="Optional specific instructions or topics from the user"
     )
 
 class PostResponse(BaseModel):
@@ -109,6 +114,9 @@ class CalendarResponse(BaseModel):
     status: str
     total_posts: int
     generated_at: Optional[datetime] = None
+    campaign_id: Optional[str] = None
+    campaign_name: Optional[str] = None
+    campaign_type: Optional[str] = None
     posts: List[PostResponse] = Field(default_factory=list)
 
     @computed_field
