@@ -16,7 +16,7 @@ An intelligent, full-stack platform focused on managing end-to-end digital marke
 ## 🏗️ Tech Stack
 - **Backend**: Python 3.9, FastAPI, `aiosqlite`
 - **Frontend**: Vanilla HTML5, CSS3, ES6 JavaScript, FullCalendar.js
-- **AI Integration**: Google Gemini 2.0 Flash (Text & Vision API)
+- **AI Integration**: Groq (Text/Analysis) & Google Gemini 2.0 Vision (Images)
 - **Scraping**: Apify Instagram Scraper
 
 ## 🚀 Quick Start
