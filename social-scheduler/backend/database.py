@@ -404,6 +404,24 @@ async def init_db() -> None:
             )
         """)
 
+        # Create client_insights table
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS client_insights (
+                id TEXT PRIMARY KEY,
+                brand_id TEXT NOT NULL,
+                visual_style TEXT,
+                text_tone TEXT,
+                successful_campaign_themes TEXT,
+                top_hashtags TEXT,
+                optimal_times TEXT,
+                guiding_principles TEXT,
+                last_scraped_at TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (brand_id) REFERENCES brands(id)
+            )
+        """)
+
         await db.commit()
         
         await migrate_calendars_table(db)

@@ -1060,7 +1060,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('settings-summary').value = sum;
       document.getElementById('settings-formality').value = brand.voice_formality || 5;
       document.getElementById('settings-humor').value = brand.voice_humor || 5;
-      // Note: If boldness is there, we can also set it, but existing code only has formality and humor right now
+      
+      const statusDiv = document.getElementById('analyze-ig-status');
+      if (brand.instagram_insights) {
+        statusDiv.style.display = 'block';
+        statusDiv.style.color = "green";
+        statusDiv.innerHTML = `✅ Analysis Data Loaded.<br><br>
+        <b>Posts Analyzed:</b> ${brand.instagram_insights.posts_scraped_count || 'N/A'}<br>
+        <b>Visual Style:</b> ${brand.instagram_insights.visual_style}<br>
+        <b>Found Tone:</b> ${brand.instagram_insights.text_tone}<br>
+        <b>Top Hashtags:</b> ${brand.instagram_insights.top_hashtags}`;
+      } else {
+        statusDiv.style.display = 'none';
+        statusDiv.innerHTML = '';
+      }
     }
 
     loadKeyDates();
@@ -1965,3 +1978,83 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
 });
+
+async function analyzeInstagram() {
+  const params = new URLSearchParams(window.location.search);
+  const currentBrandId = params.get('brand');
+  
+  if (!currentBrandId) {
+    alert("Please select a brand first.");
+    return;
+  }
+  const username = document.getElementById('analyze-ig-username').value.trim();
+  if (!username) {
+    alert("Please enter an Instagram username.");
+    return;
+  }
+  
+  let scrapeDays = null;
+  let oldestPostDate = null;
+  const mode = document.querySelector('input[name="ig-scrape-mode"]:checked').value;
+  if (mode === 'days') {
+    scrapeDays = parseInt(document.getElementById('analyze-ig-days').value, 10);
+    if (!scrapeDays || scrapeDays <= 0) {
+      alert("Please enter a valid number of days.");
+      return;
+    }
+  } else {
+    oldestPostDate = document.getElementById('analyze-ig-date').value;
+    if (!oldestPostDate) {
+      alert("Please select a date.");
+      return;
+    }
+  }
+  
+  const btn = document.getElementById('analyze-ig-btn');
+  const statusDiv = document.getElementById('analyze-ig-status');
+  
+  btn.disabled = true;
+  btn.textContent = "Analyzing... (This takes 1-2 minutes)";
+  statusDiv.style.display = 'block';
+  statusDiv.innerHTML = "⏳ Scraping posts and analyzing visual style, tone, and hashtags... Please wait.";
+  statusDiv.style.color = "#6200ea";
+  
+  try {
+    const payload = { 
+      instagram_username: username 
+    };
+    if (scrapeDays) payload.scrape_days = scrapeDays;
+    if (oldestPostDate) payload.oldest_post_date = oldestPostDate;
+
+    const response = await fetch(`http://localhost:8000/brands/${currentBrandId}/analyze-instagram`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-API-Key': 'poc-key-2024'
+      },
+      body: JSON.stringify(payload)
+    });
+    
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.detail || "Request failed with status " + response.status);
+    }
+    
+    const data = await response.json();
+    
+    statusDiv.style.color = "green";
+    statusDiv.innerHTML = `✅ Analysis Complete! Data saved to database and will be injected into future post generations.<br><br>
+    <b>Posts Analyzed:</b> ${data.insights.posts_scraped_count || 'N/A'}<br>
+    <b>Visual Style:</b> ${data.insights.visual_style}<br>
+    <b>Found Tone:</b> ${data.insights.text_tone}<br>
+    <b>Top Hashtags:</b> ${data.insights.top_hashtags}`;
+    
+  } catch (err) {
+    console.error("Instagram Analysis Error:", err);
+    statusDiv.style.color = "red";
+    statusDiv.innerHTML = `❌ Analysis Failed: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Run Deep Analysis";
+  }
+}

@@ -145,7 +145,8 @@ def get_calendar_generation_prompt(
     duration_days: int = 30,
     target_dates: Optional[list] = None,
     campaign: Optional[dict] = None,
-    user_instructions: Optional[str] = None
+    user_instructions: Optional[str] = None,
+    instagram_insights: Optional[dict] = None
 ) -> str:
     """Build the prompt for AI to generate a monthly social media calendar.
     
@@ -345,12 +346,26 @@ Campaign date range: {c_start} to {c_end}
     if user_instructions:
         user_instructions_str = f"USER'S SPECIFIC INSTRUCTIONS:\n{user_instructions}\nCRITICAL: You MUST incorporate these specific instructions and topics into the generated posts."
 
+    # Format Instagram Insights
+    instagram_insights_str = ""
+    if instagram_insights:
+        themes = instagram_insights.get('successful_campaign_themes', 'N/A')
+        times = instagram_insights.get('optimal_times', 'N/A')
+        instagram_insights_str = f"""
+INSTAGRAM ANALYTICS INSIGHTS:
+- Successful themes: {themes}
+- Optimal posting times: {times}
+Integrate these themes into the calendar where appropriate, and use these exact times for 'suggested_posting_time' for Instagram posts.
+"""
+
     return f"""{SYSTEM_PERSONA}
 
 BRAND CONTEXT:
 {brand_summary}
 
 {campaign_context_str}
+
+{instagram_insights_str}
 
 {user_instructions_str}
 

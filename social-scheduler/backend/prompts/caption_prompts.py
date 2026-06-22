@@ -54,7 +54,8 @@ def get_caption_generation_prompt(
     platform: str,
     primary_language: str,
     secondary_language: Optional[str] = None,
-    editing_pattern: Optional[str] = None
+    editing_pattern: Optional[str] = None,
+    instagram_insights: Optional[dict] = None
 ) -> str:
     """Build the prompt for generating a social media post caption."""
     editing_pref_section = ""
@@ -82,12 +83,26 @@ caption_secondary should be null."""
 
     platform_rules_text = PLATFORM_RULES.get(platform, "")
 
+    instagram_insights_str = ""
+    if instagram_insights:
+        tone = instagram_insights.get('text_tone', 'N/A')
+        visuals = instagram_insights.get('visual_style', 'N/A')
+        tags = instagram_insights.get('top_hashtags', 'N/A')
+        instagram_insights_str = f"""INSTAGRAM ANALYTICS INSIGHTS:
+- Tone of Voice: {tone}
+- Visual Style: {visuals}
+- Top Hashtags: {tags}
+Use this tone and weave in these hashtags if appropriate.
+"""
+
     return f"""{SYSTEM_PERSONA}
 
 BRAND CONTEXT:
 {brand_summary}
 
 {editing_pref_section}
+
+{instagram_insights_str}
 
 POST TO WRITE:
 Platform: {platform}
@@ -245,7 +260,8 @@ def get_batch_caption_prompt(
     brand: dict,
     posts: List[dict],
     primary_language: str,
-    secondary_language: Optional[str] = None
+    secondary_language: Optional[str] = None,
+    instagram_insights: Optional[dict] = None
 ) -> str:
     """Build the prompt to generate captions for a batch of posts."""
     industry = brand.get("industry", "")
@@ -277,10 +293,24 @@ Occasion: {p.get('occasion_tie_in') or 'None'}
 ---""")
     posts_str = "\n".join(posts_desc)
 
+    instagram_insights_str = ""
+    if instagram_insights:
+        tone = instagram_insights.get('text_tone', 'N/A')
+        visuals = instagram_insights.get('visual_style', 'N/A')
+        tags = instagram_insights.get('top_hashtags', 'N/A')
+        instagram_insights_str = f"""INSTAGRAM ANALYTICS INSIGHTS:
+- Tone of Voice: {tone}
+- Visual Style: {visuals}
+- Top Hashtags: {tags}
+Use this tone and weave in these hashtags if appropriate.
+"""
+
     return f"""{SYSTEM_PERSONA}
 
 BRAND CONTEXT:
 {brand_summary}
+
+{instagram_insights_str}
 
 You are generating captions for {len(posts)} social media posts in one batch.
 

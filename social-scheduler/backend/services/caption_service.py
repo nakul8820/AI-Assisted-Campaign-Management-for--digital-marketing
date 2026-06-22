@@ -111,6 +111,13 @@ class CaptionService:
         # 4. Get editing_pattern
         editing_pattern = brand.get("performance_edits_pattern")
         
+        # 4.5 Fetch Instagram Insights
+        instagram_insights = None
+        async with self.db.execute("SELECT * FROM client_insights WHERE brand_id = ?", (post["brand_id"],)) as cursor:
+            insights_row = await cursor.fetchone()
+            if insights_row:
+                instagram_insights = dict(insights_row)
+        
         # 5. Build prompt
         from prompts.caption_prompts import get_caption_generation_prompt
         primary_lang = brand.get("audience_primary_language") or "English"
@@ -123,7 +130,8 @@ class CaptionService:
             platform=post["platform"],
             primary_language=primary_lang,
             secondary_language=secondary_lang,
-            editing_pattern=editing_pattern
+            editing_pattern=editing_pattern,
+            instagram_insights=instagram_insights
         )
         
         # 6. Call gemini
@@ -363,6 +371,13 @@ class CaptionService:
         primary_lang = brand.get("audience_primary_language") or "English"
         secondary_lang = brand.get("audience_secondary_language")
         
+        # 5.5 Fetch Instagram Insights
+        instagram_insights = None
+        async with self.db.execute("SELECT * FROM client_insights WHERE brand_id = ?", (brand_id,)) as cursor:
+            insights_row = await cursor.fetchone()
+            if insights_row:
+                instagram_insights = dict(insights_row)
+
         # 6. Split posts into batches of 10 max
         batches = [posts[i:i + 10] for i in range(0, len(posts), 10)]
         
@@ -391,7 +406,8 @@ class CaptionService:
                 brand=brand,
                 posts=batch_posts_data,
                 primary_language=primary_lang,
-                secondary_language=secondary_lang
+                secondary_language=secondary_lang,
+                instagram_insights=instagram_insights
             )
             
             try:

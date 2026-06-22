@@ -52,6 +52,17 @@ class AIService:
             self.client = AsyncGroq(api_key=settings.GROQ_API_KEY)
             self.model_name = settings.GROQ_MODEL
             logger.info("AIService initialized with Groq (model: %s)", self.model_name)
+            
+            # Optionally initialize Gemini Vision client if API key is present
+            if settings.GEMINI_API_KEY:
+                try:
+                    from google import genai
+                    self.vision_client = genai.Client(api_key=settings.GEMINI_API_KEY)
+                    logger.info("Gemini Vision client initialized alongside Groq.")
+                except ImportError:
+                    self.vision_client = None
+            else:
+                self.vision_client = None
         else:
             raise AIUnavailableError(f"Unknown AI_PROVIDER: {self.provider}")
 
@@ -129,14 +140,14 @@ class AIService:
                 # Detect 429 / RateLimitError / RESOURCE_EXHAUSTED
                 if "429" in error_str or "rate_limit" in error_str.lower() or "RateLimitError" in type(e).__name__ or "RESOURCE_EXHAUSTED" in error_str:
                     logger.error(
-                        "%s quota/rate-limit hit (429).", self.provider.title()
+                        "%s quota/rate-limit hit (429). Retrying after 20 seconds...", self.provider.title()
                     )
-                    raise AIQuotaExhaustedError(
-                        f"{self.provider.title()} API rate limit or quota exhausted. "
-                        "Please wait or upgrade your plan."
-                    ) from e
+                    last_error = e
+                    await asyncio.sleep(20)
+                    continue
 
                 last_error = e
+                await asyncio.sleep(1.0 * attempt)
                 logger.warning(
                     "%s API call attempt %d failed: %s. Retrying in 1 second...",
                     self.provider.title(),

@@ -47,6 +47,7 @@ class BrandBase(BaseModel):
     performance_edits_pattern: Optional[str] = None
     brand_summary: Optional[str] = None
     industry_template: Optional[Dict[str, Any]] = None
+    instagram_insights: Optional[Dict[str, Any]] = None
 
 class BrandCreate(BrandBase):
     """Model for creating a new brand. Enforces required fields."""

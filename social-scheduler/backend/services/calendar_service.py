@@ -291,6 +291,14 @@ class CalendarService:
                 company_key_dates.append(k)
 
 
+        # 5.7 Fetch Instagram Insights if available
+        instagram_insights = None
+        async with self.db.execute("SELECT * FROM client_insights WHERE brand_id = ?", (request.brand_id,)) as cursor:
+            insights_row = await cursor.fetchone()
+            if insights_row:
+                instagram_insights = dict(insights_row)
+                logger.info("Injected Instagram Insights into Calendar Prompt for brand=%s", request.brand_id)
+
         # 6. Create or update calendar record with status='generating'
         if existing_calendar:
             calendar_id = existing_calendar.id
@@ -339,7 +347,8 @@ class CalendarService:
             duration_days=request.duration_days,
             target_dates=formatted_target_dates,
             campaign=campaign,
-            user_instructions=request.user_instructions
+            user_instructions=request.user_instructions,
+            instagram_insights=instagram_insights
         )
 
         def validate_posts(posts_list: Any) -> List[str]:
@@ -649,6 +658,13 @@ class CalendarService:
                     if ordinal > 0: k["calculated_ordinal"] = ordinal
                 company_key_dates.append(k)
 
+        # 5.7 Fetch Instagram Insights
+        instagram_insights = None
+        async with self.db.execute("SELECT * FROM client_insights WHERE brand_id = ?", (calendar.brand_id,)) as cursor:
+            insights_row = await cursor.fetchone()
+            if insights_row:
+                instagram_insights = dict(insights_row)
+
         now = datetime.now()
         start_date = f"{calendar.year}-{calendar.month:02d}-01"
         if calendar.year == now.year and calendar.month == now.month:
@@ -673,7 +689,8 @@ class CalendarService:
             retained_posts=kept_posts,
             start_date=start_date,
             duration_days=request.duration_days,
-            campaign=campaign
+            campaign=campaign,
+            instagram_insights=instagram_insights
         )
 
         # 6. Generate AI missing posts

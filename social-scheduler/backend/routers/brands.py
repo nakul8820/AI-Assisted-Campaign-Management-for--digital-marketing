@@ -21,7 +21,14 @@ from models.brand import (
 from models.key_date import BrandKeyDateCreate, BrandKeyDateResponse
 from services.brand_service import BrandService
 from services.ai_service import AIService
+from services.instagram_scraper_service import InstagramScraperService
 from prompts.brand_prompts import get_description_generation_prompt
+from pydantic import BaseModel
+
+class AnalyzeInstagramRequest(BaseModel):
+    instagram_username: str
+    scrape_days: Optional[int] = None
+    oldest_post_date: Optional[str] = None
 
 logger = logging.getLogger(__name__)
 
@@ -222,3 +229,26 @@ async def delete_key_date(
     service = BrandService(db)
     await service.delete_key_date(brand_id, date_id)
     return None
+
+@router.post(
+    "/{brand_id}/analyze-instagram",
+    summary="Scrape and analyze Instagram profile for a brand"
+)
+async def analyze_instagram(
+    brand_id: str,
+    request: AnalyzeInstagramRequest,
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """Trigger the Instagram scraper and map-reduce analysis to update client_insights."""
+    service = InstagramScraperService()
+    try:
+        insights = await service.analyze_brand_instagram(
+            brand_id, 
+            request.instagram_username,
+            request.scrape_days,
+            request.oldest_post_date
+        )
+        return {"brand_id": brand_id, "insights": insights}
+    except Exception as e:
+        logger.error(f"Failed to analyze Instagram for {brand_id}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

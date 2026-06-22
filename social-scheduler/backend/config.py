@@ -58,6 +58,7 @@ class Settings:
         # ── General settings ─────────────────────────────────────────────────
         self.DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./scheduler.db")
         self.API_KEY: str = os.getenv("API_KEY", "poc-key-2024")
+        self.APIFY_API_TOKEN: str = os.getenv("APIFY_API_TOKEN", "")
 
         # Parse DEBUG flag safely
         debug_val = os.getenv("DEBUG", "False").lower()

@@ -111,6 +111,12 @@ class BrandService:
                         except ValueError:
                             brand_dict[field] = datetime.strptime(val, "%Y-%m-%d %H:%M:%S")
                             
+            # Fetch instagram insights if available
+            async with self.db.execute("SELECT * FROM client_insights WHERE brand_id = ?", (brand_id,)) as insights_cursor:
+                insights_row = await insights_cursor.fetchone()
+                if insights_row:
+                    brand_dict["instagram_insights"] = dict(insights_row)
+            
             completion = self.calculate_setup_completion(brand_dict)
             brand_dict["setup_completion_percent"] = completion
             return BrandResponse(**brand_dict)
